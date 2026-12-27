@@ -50,8 +50,7 @@ void main(){vec3 n=normalize(d);float h=max(n.y,0.);
  float px=0.;vec3 c=mix(p_sky,p_sky2,dots(smoothstep(.34,.0,h)*.95,13.,.5));
  // 太陽と光の帯（南の正面と、スカイツリーの背後）
  for(int i=0;i<2;i++){vec3 q=i==0?normalize(vec3(.10,.115,1.)):normalize(vec3(.47,.20,-1.));vec3 e1=normalize(cross(q,vec3(0,1,0))),e2=cross(e1,q);float d0=dot(n,q);if(d0>0.){vec2 v=vec2(dot(n,e1),dot(n,e2))/d0;float rr=length(v),an=atan(v.y,v.x)+tm*.02;
-  float ray=step(.5,fract(an/6.2832*18.));c=mix(c,mix(c,p_sky2,.55),ray*step(.17,rr)*(1.-smoothstep(.75,.8,rr)));
-  c=mix(c,p_sun,1.-smoothstep(.150,.152,rr));c=mix(c,p_sky2,(1.-smoothstep(.003,.005,abs(rr-.172))));}}
+  c=mix(c,p_sun,1.-smoothstep(.150,.152,rr));}}
 if(lb==1.&&la==1.){float e=(pr-4500.)/9000.;c=mix(p_paper,c,dots(clamp(e*1.6-h*1.2,0.,1.)*1.9,10.,.5)*step(.004,e*1.6-h*1.2));}
  gl_FragColor=vec4(c,1.);
 }`}));S.add(sky);
@@ -160,7 +159,7 @@ const life=t=>{put(trA,780+t*22,1,-4);put(trB,1090-t*24,-1,5);
  birds.forEach((o,i)=>{const row=Math.ceil(i/2),sd=i%2?1:-1,tt=t-22,on=false;o.visible=on;if(!on)return;
   const x=62-tt*9.5+row*3.4+Math.sin(t*.7+i)*1.3,z=-60+tt*37+sd*row*3.1-row*2,y=70+tt*2.0+Math.sin(t*1.1+i*2.)*1.2,f=Math.sin(t*9+i*1.7)*1.05;
   const p=o.geometry.attributes.position;p.setXYZ(0,x,y,z-1.1);p.setXYZ(1,x-2.3,y+f,z-.7);p.setXYZ(2,x,y,z+1.1);p.setXYZ(3,x+2.3,y+f,z-.7);p.needsUpdate=true})};
-window.frame=async(p,l,o={})=>{cam.fov=o.fov||42;cam.updateProjectionMatrix();cam.position.set(...p);cam.lookAt(...l);cam.updateMatrixWorld();time.value=o.t||0;skyT.value=o.t||0;life(o.t||0);setPal(o.pt??o.r??0);{const T=o.r||0,U=lkU,q=T<27?0:T<39?1:T<48?2:3,st=[0,27,39,48][q];U.bt.value=T;U.la.value=q||1;U.lb.value=q+1;const w=T-st;U.wr.value=q?w*w*620+w*160:0;if(w>4)U.wr.value=1e6;U.rf.value=q==3?1250:520;
+window.frame=async(p,l,o={})=>{cam.fov=o.fov||42;cam.updateProjectionMatrix();cam.position.set(...p);cam.lookAt(...l);cam.rotateZ(o.roll||0);cam.updateMatrixWorld();time.value=o.t||0;skyT.value=o.t||0;life(o.t||0);setPal(o.pt??o.r??0);{const T=o.r||0,U=lkU,q=T<27?0:T<39?1:T<48?2:3,st=[0,27,39,48][q];U.bt.value=T;U.la.value=q||1;U.lb.value=q+1;const w=T-st;U.wr.value=q?w*w*620+w*160:0;if(w>4)U.wr.value=1e6;U.rf.value=q==3?1250:520;
   const v=new THREE.Vector3();cam.getWorldDirection(v);const l=Math.hypot(v.x,v.z);if(q==3)U.gz.value.set(-70,860);else U.gz.value.set(p[0]+v.x/l*230,p[2]+v.z/l*230);
   U.pr.value=q==3?1e5:T<1.2?-200:-90+300*ss(1.2,5,T)+2600*Math.pow(Math.max(T-4.5,0)/5,2)+22000*Math.pow(Math.max(T-4.5,0)/5,5)}hiU.value=o.hi||0;
  sky.position.copy(cam.position);
@@ -184,9 +183,11 @@ const K=[
 [12,-290,215,-1040, 10,15,-600],
 [16,-90,140,-960, -52,10,-480],
 [20,-64,78,-720, -42,-2,-330],
-[24,-42,66,-400, -20,-6,-60],
-[28,-18,72,-80, 0,-6,250],
-[32,10,98,210, 12,-2,560],
+[22,-58,88,-590, -40,2,-200],
+[24.4,-43,32,-335, -26,25,0], // 清澄通りへ急降下
+[26.4,-28,29,-70, -6,25,280],
+[28.4,-12,88,95, 6,2,470],
+[32,10,98,240, 12,-2,590],
 [36,120,160,520, -20,4,800],
 [40,240,205,850, -65,2,820],
 [44,160,300,1190, -55,5,680],
@@ -242,15 +243,19 @@ window.overlay=(c,cam,W,H,o)=>{const t=o.t,T=o.r,k=H/1080;if(t==null)return;BR=P
   c.textBaseline='middle';c.fillStyle=PC.paper;c.font=`${fs}px Zen`;c.fillText(n,-A+22*k,2*k);if(s){c.font=`${f2}px Zen`;c.fillStyle=PC.hi;c.fillText(s,-A+22*k+w1+13*k,5*k)}c.restore()}
  // ユリカモメ
  const mix=(a,b,u)=>a+(b-a)*u,A=LP['緑一丁目'],Z=LP['清澄庭園'];
- const F=[W*.40+Math.sin(T*.55)*70*k+ss(18,30,t)*W*.0,H*.70+Math.sin(T*.9)*24*k];const s0=.98*k,pH=56*s0;
+ const ro=o.roll||0;const F=[W*.44-ro*W*.55+Math.sin(T*.55)*40*k+ss(18,30,t)*W*.0,H*(.69-.03*(o.dv||0))+Math.sin(T*.9)*24*k];const s0=.98*k,pH=56*s0;
  let x,y,pose='side',sq=1,rot=0,perch=false,fl;const beat=Math.max(0,Math.sin(T*.62+.6))>.25;const cyc=Math.sin(T*8.2);fl=beat?cyc*.75+.15:.30+Math.sin(T*2)*.06;
  const land=ss(36.2,40.2,t),up=ss(9.2,12.6,t);
  if(t<9.2&&A){x=A[0]-A[2]*.18;y=A[1]-pH+3*k;perch=true;y-=Math.abs(Math.sin(Math.min(Math.max((t-7.9)/1.1,0),1)*Math.PI*2))*16*k}
  else if(t<14){x=mix(A?A[0]-A[2]*.18:F[0],F[0],up);y=mix(A?A[1]-pH:F[1],F[1],up)-Math.sin(up*Math.PI)*90*k;fl=cyc*.8+.1;rot=-.12*Math.sin(up*Math.PI)}
- else if(t<36.2){[x,y]=F;const f1=(t-14)/.8,f2=(t-33.6)/.8;pose=f1>.5&&f2<.5?'back':'side';if(f1<1)sq=Math.abs(Math.cos(f1*Math.PI));if(f2>0&&f2<1)sq=Math.abs(Math.cos(f2*Math.PI));sq=Math.max(sq,.06);rot=pose==='back'?Math.cos(T*.55)*.13:Math.cos(T*.9)*.05}
+ else if(t<36.2){[x,y]=F;fl=mix(fl,.42+.05*Math.sin(T*7),(o.dv||0));const f1=(t-14)/.8,f2=(t-33.6)/.8;pose=f1>.5&&f2<.5?'back':'side';if(f1<1)sq=Math.abs(Math.cos(f1*Math.PI));if(f2>0&&f2<1)sq=Math.abs(Math.cos(f2*Math.PI));sq=Math.max(sq,.06);rot=pose==='back'?-ro*1.7:-ro*.8+Math.cos(T*.9)*.04}
  else{const X=Z[0]-Z[2]*.30,Y=Z[1]-pH+3*k;x=mix(F[0],X,land);y=mix(F[1],Y,land)-Math.sin(land*Math.PI)*110*k;perch=land>=1;fl=cyc*.8+.1}
- if(t<.95)c.globalAlpha=0;const big=perch?1:mix(1,1.28,t<14?up:1-land);if(t>=.95||t<0){if(T>=27){HL=true;gull(c,x,y,s0*big*(t<1.6?ss(.95,1.6,t):1),pose,sq,fl,rot,T,perch);HL=false}gull(c,x,y,s0*big*(t<1.6?ss(.95,1.6,t):1),pose,sq,fl,rot,T,perch)};c.globalAlpha=1;
+ if(t<.95)c.globalAlpha=0;const big=perch?1:mix(1,1.75+.3*(o.dv||0),t<14?up:1-land);if(t>=.95||t<0){if(T>=27){HL=true;gull(c,x,y,s0*big*(t<1.6?ss(.95,1.6,t):1),pose,sq,fl,rot,T,perch);HL=false}gull(c,x,y,s0*big*(t<1.6?ss(.95,1.6,t):1),pose,sq,fl,rot,T,perch)};c.globalAlpha=1;
  c.save();c.font=`700 ${19*k}px Zc`;c.textAlign='right';c.textBaseline='alphabetic';c.lineJoin='round';c.strokeStyle=PC.paper;c.lineWidth=6*k;const cr='3D都市モデル：国土交通省 PLATEAU（2025年度）を加工　写真・標高：国土地理院';c.strokeText(cr,W-26*k,H-22*k);c.fillStyle=BR;c.fillText(cr,W-26*k,H-22*k);c.restore();
  const fd=Math.max(1-ss(0,.7,t),ss(51.35,51.95,t));if(fd>0){c.fillStyle=`rgba(247,236,210,${fd})`;c.fillRect(0,0,W,H)}};
-window.at=(T,n,q)=>{const t=T*52/72;const v=CR(K,t),b2=ss(25,28.5,T)*(1-ss(37.5,41,T)),c2=ss(37.5,41,T)*(1-ss(46,52,T));const mn=Math.max(ground(v[0],v[2]),0)+20;v[1]=Math.max(v[1],mn)+25*b2+95*c2;v[3]+=(v[0]-v[3])*.45*c2;v[4]*=1-c2;v[5]+=(v[2]-v[5])*.38*c2;return shot(n,v.slice(0,3),v.slice(3),{t,q,r:T,fov:42+7*ss(44,50.5,t),hi:ss(1,2.2,t)*(1-ss(12,15,t))+ss(46.5,48,t)*1.2})};
+// 曲がる速さから機体の傾きを出す（左旋回で正）
+const yaw=t=>{const v=CR(K,t);return Math.atan2(-(v[3]-v[0]),-(v[5]-v[2]))};
+const rollAt=t=>{let a=0;for(let i=-3;i<=3;i++){let d=yaw(t+i*.18+.1)-yaw(t+i*.18-.1);d=Math.atan2(Math.sin(d),Math.cos(d));a+=d/.2/7}
+ const on=ss(9.4,12,t)*(1-ss(37.5,40.5,t));return on*(Math.max(-.24,Math.min(.24,a*.9))+.075*Math.sin(t*1.75)*(1-.4*ss(22,24,t)))};
+window.at=(T,n,q)=>{const t=T*52/72;const v=CR(K,t),b2=ss(25,28.5,T)*(1-ss(29,32,T)),dv=ss(30.5,33.5,T)*(1-ss(36.5,39.2,T)),c2=ss(37.5,41,T)*(1-ss(46,52,T));const mn=Math.max(ground(v[0],v[2]),0)+20;v[1]=Math.max(v[1],mn)+25*b2+95*c2;v[3]+=(v[0]-v[3])*.45*c2;v[4]*=1-c2;v[5]+=(v[2]-v[5])*.38*c2;return shot(n,v.slice(0,3),v.slice(3),{t,q,r:T,roll:rollAt(t),dv,fov:42+7*ss(44,50.5,t)+13*dv,hi:ss(1,2.2,t)*(1-ss(12,15,t))+ss(46.5,48,t)*1.2})};
 window.DUR=72;window.ready=stats;
