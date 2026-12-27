@@ -52,13 +52,7 @@ void main(){vec3 n=normalize(d);float h=max(n.y,0.);
  for(int i=0;i<2;i++){vec3 q=i==0?normalize(vec3(.10,.115,1.)):normalize(vec3(.47,.20,-1.));vec3 e1=normalize(cross(q,vec3(0,1,0))),e2=cross(e1,q);float d0=dot(n,q);if(d0>0.){vec2 v=vec2(dot(n,e1),dot(n,e2))/d0;float rr=length(v),an=atan(v.y,v.x)+tm*.02;
   float ray=step(.5,fract(an/6.2832*18.));c=mix(c,mix(c,p_sky2,.55),ray*step(.17,rr)*(1.-smoothstep(.75,.8,rr)));
   c=mix(c,p_sun,1.-smoothstep(.150,.152,rr));c=mix(c,p_sky2,(1.-smoothstep(.003,.005,abs(rr-.172))));}}
- float az=atan(n.x,-n.z),el=atan(n.y,length(n.xz));
- for(int i=0;i<13;i++){float f=float(i),r1=h2(vec2(f,3.1)),r2=h2(vec2(f,7.7)),r3=h2(vec2(f,1.3));float ca=f*.4833+r1*.22+tm*.0016;float da=mod(az-ca+3.14159,6.28318)-3.14159;
-  float s=.036+.034*r2;vec2 v=(vec2(da*cos(el),el-(.035+.115*r3)))/s;if(abs(v.x)>2.8||abs(v.y)>2.)continue;
-  float d=min(min(length(v-vec2(-1.05,.18))-.52,length(v-vec2(-.28,.52+.15*r1))-.78),min(length(v-vec2(.62,.34))-.62,length(v-vec2(1.32,.10))-.42));d=max(d,-v.y-.22);
-  float d2=min(min(length(v-vec2(-1.15,.32))-.52,length(v-vec2(-.38,.70+.15*r1))-.78),min(length(v-vec2(.52,.50))-.62,length(v-vec2(1.24,.24))-.42));
-  float aa=.0012/s;vec3 cc=mix(mix(p_paper,p_sh,.42),p_paper,1.-smoothstep(-aa,aa,d2));cc=mix(cc,p_ink,smoothstep(-.0042/s-aa,-.0042/s+aa,d));c=mix(c,cc,1.-smoothstep(-aa,aa,d));}
- if(lb==1.&&la==1.){float e=(pr-4500.)/9000.;c=mix(p_paper,c,dots(clamp(e*1.6-h*1.2,0.,1.)*1.9,10.,.5)*step(.004,e*1.6-h*1.2));}
+if(lb==1.&&la==1.){float e=(pr-4500.)/9000.;c=mix(p_paper,c,dots(clamp(e*1.6-h*1.2,0.,1.)*1.9,10.,.5)*step(.004,e*1.6-h*1.2));}
  gl_FragColor=vec4(c,1.);
 }`}));S.add(sky);
 // ground textures
