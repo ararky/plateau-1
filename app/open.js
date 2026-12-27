@@ -1,3 +1,3 @@
 const {chromium}=require('playwright');module.exports=async(w,port,dir)=>{const s=require('./srv')(port,dir);
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--js-flags=--max-old-space-size=8000']});const p=await b.newPage();p.on('console',m=>{if(m.type()=='error')console.log(m.text().slice(0,900))});p.on('pageerror',e=>console.log('ERR',e.message));
-await p.goto(`http://localhost:${port}/?w=${w}`);await p.waitForFunction('window.ready',null,{timeout:300000});return {p,close:async()=>{await b.close();s.close()}}}
+await p.goto(`http://localhost:${port}/?w=${w}&look=${process.env.LOOK||0}`);await p.waitForFunction('window.ready',null,{timeout:300000});return {p,close:async()=>{await b.close();s.close()}}}
