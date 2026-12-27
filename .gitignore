@@ -1,0 +1,12 @@
+node_modules/
+data/
+out/
+frames/
+shots/
+*.log
+bgm.wav
+app/bundle.js
+app/*.woff2
+video/*_1080p.mp4
+__pycache__/
+.env*

@@ -1,0 +1,14 @@
+{
+  "name": "plateau-1",
+  "private": true,
+  "scripts": {
+    "fonts": "F=node_modules/@fontsource; cp $F/dela-gothic-one/files/dela-gothic-one-japanese-400-normal.woff2 y.woff2 && cp $F/dela-gothic-one/files/dela-gothic-one-latin-400-normal.woff2 yl.woff2 && cp $F/zen-kaku-gothic-new/files/zen-kaku-gothic-new-japanese-700-normal.woff2 z700.woff2 && cp $F/zen-kaku-gothic-new/files/zen-kaku-gothic-new-latin-700-normal.woff2 l700.woff2",
+    "build": "npm run fonts && esbuild main.js --bundle --format=esm --target=esnext --outfile=bundle.js"
+  },
+  "dependencies": {
+    "@fontsource/dela-gothic-one": "^6.0.0",
+    "@fontsource/zen-kaku-gothic-new": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
