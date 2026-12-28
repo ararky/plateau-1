@@ -42,8 +42,7 @@ def lod1(x):
             c=(u.min(0)+u.max(0))/2;pt=PT.get(ids[q],0) if ids and q<len(ids) else 0
             if not pt and CV is not None and k.startswith('13106'):pt=cover(u,i)
             seed=int(ids[q][-4:],16)%251 if ids and q<len(ids) and ids[q] else q%251
-            a=ad[q] if q<len(ad) else None;inr=-78<c[0]-(c[1]+490)*.045<172 and -868<c[1]+(c[0]-50)*.05<-484
-            mid=k.startswith('13107') and (a=='東京都墨田区緑一丁目' or (not a and inr))
+            mid=k.startswith('13106')  # 台東区は元データの指定色が灰色(0.7)、ほかは白
             out.append((c,lo-N,hi-lo,seed,mid,u,i,pt))
     return out
 if __name__=='__main__':
@@ -66,7 +65,7 @@ if __name__=='__main__':
         s=gz(f'b_{cx}_{cz}.gz',np.array([len(L),len(v),nt.sum()],'<u4'),nv,nt,np.array([round(b[1]*10) for b in L],'<i2'),np.array([round(b[2]*10) for b in L],'<u2'),
              np.array([b[3] for b in L],'<u2')+np.array([b[4]*1000 for b in L],'<u2'),v[:,0],v[:,1],np.concatenate([b[6] for b in L]).astype('<u2'),np.array([b[7] for b in L],'<u2'))
         idx.append([cx,cz,len(L)]);tot+=s
-    print('写真つき',sum(b[7]>0 for L in C.values() for b in L));print('棟数',sum(i[2] for i in idx),'緑一丁目',sum(b[4] for L in C.values() for b in L),'MB',tot/1e6)
+    print('写真つき',sum(b[7]>0 for L in C.values() for b in L));print('棟数',sum(i[2] for i in idx),'灰色指定',sum(b[4] for L in C.values() for b in L),'MB',tot/1e6)
     if not ONLY:
         # 橋と、とても高い建物はそのままの形で
         G=[]
@@ -78,6 +77,7 @@ if __name__=='__main__':
             s=np.ones(n,bool) if 'brid' in k else h[:,1]>280
             if s.any():
                 q=p[s].copy();q[:,1]-=N;g=h[s].copy();g[:,0]-=N;g[:,2]%=1000
+                if k.startswith('13108_brid'):g[:,2]+=1000  # 江東区の橋も灰色指定
                 if 'brid' in k:g[:,1]=0
                 G.append(np.concatenate([q,g,np.full((len(q),1),ptile(q) if '_t' in k else 0)],1));print(k,s.sum()//3,ptile(q) if '_t' in k else 0)
         G=np.concatenate(G).astype('<f4');print('写真つきの橋など',sorted(set(G[:,6])));G[:,:3]=np.round(G[:,:3],2);u,i=np.unique(G,axis=0,return_inverse=True)
