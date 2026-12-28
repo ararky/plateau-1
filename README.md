@@ -81,3 +81,7 @@ cd app && npm run fly                        # app/fly.js と app/chunk.js か�
 - 航空写真・標高: 国土地理院 [地理院タイル](https://maps.gsi.go.jp/development/ichiran.html) を加工
 
 動画を使うときは、この出典表記を残すこと。
+
+## 場所ごとの動画
+
+`docs/tv` の動画は `film.js` で書き出し、`bgm.wav` をつけたもの。動画のページなら、iPhoneのAirPlayのアイコンでテレビに出せる。
