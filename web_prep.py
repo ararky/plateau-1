@@ -74,7 +74,8 @@ if __name__=='__main__':
         a=lin(np.asarray(im).astype(float));lum=a@[.3,.6,.1];gq=a[...,1]/np.maximum((a[...,0]+a[...,2])/2,.01)
         ss=lambda p,q,x:(lambda t:t*t*(3-2*t))(np.clip((x-p)/(q-p),0,1))
         wa=w*np.maximum(1-ss(.13,.24,lum),ss(1.14,1.24,gq));gn=ss(1.08,1.24,gq)*(1-wa)
-        Image.fromarray((np.stack([wa,gn,lum**.6],-1)*255).astype('u1')).save(f'{W}/{fn}',quality=72,method=6);print(fn,S,os.path.getsize(f'{W}/{fn}')/1e6)
+        Image.fromarray((np.stack([wa,gn,lum**.6],-1)*255).astype('u1')).save(f'{W}/{fn}',quality=72,method=6)
+        o=Image.open(f'{W}/{fn}');o.resize((o.width//2,o.height//2),Image.BOX).save(f'{W}/'+fn.replace('.','_s.'),quality=78,method=6);print(fn,S,os.path.getsize(f'{W}/{fn}')/1e6)
     im0=lambda s:Image.open(s).width
     n=meta['near'];nb=[-1380,-1900,1460,1900]
     mask(O+'/near.jpg',n,O+'/water_near.png',nb,1,'near.webp');mask(O+'/far.jpg',meta['far'],O+'/water_far.png',A,4,'far.webp')
