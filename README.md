@@ -5,6 +5,8 @@
 
 **見る: https://ararky.github.io/plateau-1/**
 
+**自分で飛ぶ: https://ararky.github.io/plateau-1/fly/**
+
 | 秒 | 場所 | 描き方 |
 |---|---|---|
 | 0〜27 | 緑一丁目〜竪川 | 線だけの紙に色が刷られていく |
@@ -43,6 +45,17 @@ python3 bgm.py
 ```
 
 1プロセスで約5GBのメモリを使う。16GBのマシンで3並列にすると落ちた。
+
+## 自分で飛べるページを作り直す
+
+上の1の後に:
+
+```sh
+python3 -I web_prep.py data out docs/fly/d   # 約20万棟を約10MBに詰める
+cd app && npm run fly                        # app/fly.js と app/chunk.js から docs/fly/ へ
+```
+
+行き先は `app/fly.js` の `SP`、配色は `PAL`。建物は箱型（LOD1）、橋とスカイツリーは詳しい形。東京タワーはPLATEAUの建物データに入っていないので、ない。
 
 ## 直す場所
 

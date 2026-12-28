@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>緑一丁目から飛ぶ</title><meta name="description" content="ユリカモメになって、版画の東京を好きに飛べるページ。飛んだところから街に色がつく。"><meta name="theme-color" content="#f7ecd2">
+<meta property="og:title" content="緑一丁目から飛ぶ"><meta property="og:description" content="ユリカモメになって、版画の東京を好きに飛ぶ。飛んだところから街に色がつく。"><meta property="og:type" content="website"><meta property="og:image" content="https://ararky.github.io/plateau-1/fly/card.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@700&display=swap">
+<style>
+:root{--ink:#1d1a24;--paper:#f7ecd2;--sun:#e8432c}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font:700 15px/1.5 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+canvas#gl,canvas#ov{position:fixed;inset:0;width:100%;height:100%;display:block}#ov{touch-action:none}
+button,a.b{font:inherit;color:var(--paper);background:var(--ink);border:0;min-height:44px;padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:3px}button[aria-pressed=true]{background:var(--sun);color:var(--ink)}[hidden]{display:none!important}
+.p{position:fixed;display:flex;gap:6px;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#tl{top:12px;left:12px;right:12px;justify-content:space-between;flex-wrap:wrap;pointer-events:none}#tl>*{pointer-events:auto;display:flex;gap:4px}
+#br{right:12px;bottom:40px;flex-direction:column}#br button{min-width:88px;min-height:56px;touch-action:none}
+#where{position:fixed;left:14px;bottom:calc(40px + env(safe-area-inset-bottom));background:var(--paper);padding:4px 10px}
+#say{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--paper);padding:6px 14px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;width:max-content;max-width:92vw}#say.on{opacity:1}
+#cr{position:fixed;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));left:12px;text-align:right;font-size:11px;line-height:1.35;text-shadow:0 0 3px var(--paper),0 0 3px var(--paper),0 0 3px var(--paper),0 0 3px var(--paper)}#cr a{color:inherit}
+#title{position:fixed;left:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;padding:24px clamp(20px,6vw,88px);pointer-events:none}#title>*{pointer-events:auto}
+h1{font:400 clamp(38px,7.4vw,92px)/1.08 "Dela Gothic One",sans-serif;color:var(--paper);background:var(--ink);padding:.12em .28em .18em;box-shadow:9px 9px 0 var(--sun);transform:rotate(-1.5deg)}
+#title p{background:var(--paper);padding:6px 12px;max-width:30em}#title .r{display:flex;gap:10px;flex-wrap:wrap}#go{font:400 24px/1 "Dela Gothic One",sans-serif;background:var(--sun);color:var(--ink);padding:16px 34px;min-height:60px}
+.fly #title,body:not(.fly) .g{display:none}
+#stick{position:fixed;width:96px;height:96px;margin:-48px;border:4px solid var(--paper);outline:3px solid var(--ink);border-radius:50%;display:none;pointer-events:none}#stick.on{display:grid;place-items:center}#stick i{width:36px;height:36px;border-radius:50%;background:var(--sun);border:3px solid var(--ink)}
+#veil{position:fixed;inset:0;background:var(--paper);display:grid;place-items:center;font:400 clamp(26px,6vw,56px)/1.2 "Dela Gothic One",sans-serif;clip-path:circle(0 at 50% 60%);transition:clip-path .36s ease-in;pointer-events:none}#veil.on{clip-path:circle(150% at 50% 60%);pointer-events:auto}
+dialog{border:0;padding:16px;background:var(--paper);color:var(--ink);width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:rgba(29,26,36,.55)}
+dialog header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}h2{font:400 24px/1.2 "Dela Gothic One",sans-serif}
+.m{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}.w{position:relative;align-self:start;line-height:0;max-width:calc((100dvh - 140px)*.76);width:100%}#mc{width:100%;height:auto;cursor:crosshair;border:3px solid var(--ink)}#pins i{position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--ink);border:2px solid var(--paper);pointer-events:none}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}#list button{flex-direction:column;align-items:flex-start;line-height:1.25;padding:8px 12px;text-align:left}#list small{font-size:12px;color:#ffb81c}
+@media(max-width:640px){.m{grid-template-columns:1fr}.w{max-width:min(100%,46dvh);margin:auto}#tl button{padding:8px 11px}#title{justify-content:flex-end;padding-bottom:96px}}
+@media(max-height:480px){#title{gap:8px}h1{font-size:34px}#br{flex-direction:row}#say{top:62px}}
+@media(prefers-reduced-motion:reduce){#veil{transition:none}}
+</style></head><body>
+<canvas id="gl"></canvas><canvas id="ov" aria-label="版画風の東京の街の上を、ヘッドホンをつけたユリカモメが飛んでいる"></canvas>
+<div id="title"><h1>緑一丁目<br>から飛ぶ</h1><p>飛んだところから、街に色がつく。</p><p id="load" role="status">街を読み込み中</p><div class="r"><button id="go" hidden>飛ぶ</button><button id="dest2" hidden>行き先を選ぶ</button><a class="b" href="../">動画を見る</a></div></div>
+<div class="p g" id="tl"><div><button id="dest">行き先</button><button id="snd" aria-pressed="true">音 入</button></div><div id="st" role="group" aria-label="描き方"><button data-s="1" aria-pressed="true">刷る</button><button data-s="2" aria-pressed="false">跳ねる</button><button data-s="3" aria-pressed="false">柄</button></div></div>
+<div id="say" role="status"></div><div id="where" class="g"></div>
+<div class="p g" id="br"><button id="boost">急ぐ</button><button id="land">とまる</button></div>
+<div id="cr">3D都市モデル：国土交通省 <a href="https://www.mlit.go.jp/plateau/">PLATEAU</a>（2025年度）を加工　写真・標高：<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a></div>
+<div id="stick"><i></i></div><div id="veil"><span></span></div>
+<dialog id="map" aria-labelledby="mh"><header><h2 id="mh">どこへ行く？</h2><button id="close">閉じる</button></header><div class="m"><div class="w"><canvas id="mc" aria-label="地図。押した場所へ移動する"></canvas><div id="pins"></div></div><div><p style="margin-bottom:10px">地図を押すと、その場所へ行ける。色がついているのは、もう飛んだところ。</p><div id="list"></div></div></div></dialog>
+<script>addEventListener('error',e=>fail());addEventListener('unhandledrejection',e=>fail());function fail(){const l=document.getElementById('load');if(l&&!l.hidden)l.textContent='読み込めませんでした。ブラウザを新しくするか、別の端末で試してください。'}</script>
+<script type="module" src="fly.js"></script></body></html>
