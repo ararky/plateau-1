@@ -13,9 +13,16 @@ main{max-width:1240px;margin:auto;padding:24px 16px 48px}
 h1{font:400 clamp(28px,5vw,48px)/1.15 "Dela Gothic One","Zen Kaku Gothic New",sans-serif;margin:0 0 8px;text-wrap:balance}
 p{margin:0 0 12px;max-width:42em}small{font-size:13px}a{color:inherit}
 .go{display:inline-block;background:#e8432c;color:#1d1a24;font:400 20px/1 "Dela Gothic One",sans-serif;padding:16px 26px;text-decoration:none}
+.v{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}.v button{font:700 16px/1 inherit;font-family:inherit;min-height:48px;padding:0 16px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer}.v button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible,a:focus-visible{outline:3px solid #e8432c;outline-offset:3px}h2{font:700 17px/1.4 inherit;font-family:inherit;margin:0 0 8px}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New&display=swap"></head><body>
 <video src="movie.mp4" poster="poster.jpg" controls playsinline preload="metadata" aria-label="下町ぶらり、72秒のアニメーション"></video>
 <main><h1>下町ぶらり</h1>
-<p>ユリカモメが、両国の先から清澄白河まで飛ぶ72秒。音が出ます。</p>
+<p id="t">ユリカモメが、両国の先から清澄白河まで飛ぶ72秒。音が出ます。</p>
+<h2>場所を選んで見る</h2>
+<div class="v"><button data-v="" aria-pressed="true">版画の下町</button><button data-v="shinkawa" aria-pressed="false">新川</button><button data-v="eitaibashi" aria-pressed="false">永代橋</button><button data-v="kayabacho" aria-pressed="false">茅場町</button><button data-v="nihonbashi" aria-pressed="false">日本橋</button><button data-v="hatchobori" aria-pressed="false">八丁堀</button><button data-v="yaesu" aria-pressed="false">八重洲</button><button data-v="marunouchi" aria-pressed="false">丸の内</button><button data-v="asakusa" aria-pressed="false">浅草寺</button></div>
 <p><a class="go" href="fly/">自分で飛ぶ</a></p>
-<p><small>3D都市モデル：国土交通省 <a href="https://www.mlit.go.jp/plateau/">PLATEAU</a>（2025年度）を加工<br>航空写真・標高：国土地理院 <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> を加工<br>建物の色と動き、太陽、電車は演出です。</small></p></main></body></html>
+<p><small>3D都市モデル：国土交通省 <a href="https://www.mlit.go.jp/plateau/">PLATEAU</a>（2025年度）を加工<br>航空写真・標高：国土地理院 <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> を加工<br>「版画の下町」の建物の色と動き、太陽、電車は演出です。</small></p></main><script>
+const v=document.querySelector('video'),t=document.getElementById('t'),t0=t.textContent,B=[...document.querySelectorAll('.v button')];
+const pick=(k,go)=>{const b=B.find(b=>b.dataset.v===k);if(!b)return;B.forEach(x=>x.setAttribute('aria-pressed',x===b));v.poster=k?`tv/${k}.jpg`:'poster.jpg';v.src=k?`tv/${k}.mp4`:'movie.mp4';t.textContent=k?`${b.textContent}を、自転車くらいの速さで72秒。音が出ます。`:t0;history.replaceState(null,'',k?'?v='+k:location.pathname);if(go){v.play().catch(()=>{});v.scrollIntoView({block:'start'})}};
+B.forEach(b=>b.onclick=()=>pick(b.dataset.v,true));const k=new URLSearchParams(location.search).get('v');if(k)pick(k);
+</script></body></html>

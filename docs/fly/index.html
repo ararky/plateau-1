@@ -13,6 +13,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset
 #tl{top:12px;left:12px;right:12px;justify-content:space-between;flex-wrap:wrap;pointer-events:none}#tl>*{pointer-events:auto;display:flex;gap:4px}
 #br{right:12px;bottom:40px;flex-direction:column}#br button{min-width:88px;min-height:56px;touch-action:none}
 #where{position:fixed;left:14px;bottom:calc(40px + env(safe-area-inset-bottom));background:var(--paper);padding:4px 10px}
+#tv{position:fixed;left:14px;bottom:calc(84px + env(safe-area-inset-bottom))}
 #say{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--paper);padding:6px 14px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;width:max-content;max-width:92vw}#say.on{opacity:1}
 #cr{position:fixed;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));left:12px;text-align:right;font-size:11px;line-height:1.35;text-shadow:0 0 3px var(--paper),0 0 3px var(--paper),0 0 3px var(--paper),0 0 3px var(--paper)}#cr a{color:inherit}
 #title{position:fixed;left:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;padding:24px clamp(20px,6vw,88px);pointer-events:none}#title>*{pointer-events:auto}
@@ -32,10 +33,10 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 <canvas id="gl"></canvas><canvas id="ov" aria-label="東京の街の上を、ヘッドホンをつけたユリカモメが飛んでいる"></canvas>
 <div id="title"><h1>下町<br>ぶらり</h1><p>カモメになって、好きなところへ。</p><p id="load" role="status">街を読み込み中</p><div class="r"><button id="go" hidden>飛ぶ</button><button id="go4" hidden>版画の色で飛ぶ</button><button id="dest2" hidden>行き先を選ぶ</button><a class="b" href="../">動画を見る</a></div></div>
 <div class="p g" id="tl"><div><button id="dest">行き先</button><button id="snd" aria-pressed="true">音 入</button></div><div id="st" role="group" aria-label="描き方"><button data-s="4" aria-pressed="true">元の色</button><button data-s="1" aria-pressed="false">刷る</button><button data-s="2" aria-pressed="false">跳ねる</button><button data-s="3" aria-pressed="false">柄</button></div></div>
-<div id="say" role="status"></div><div id="where" class="g"></div>
+<div id="say" role="status"></div><div id="where" class="g"></div><a id="tv" class="g b" hidden>テレビで見る</a>
 <div class="p g" id="br"><button id="boost">急ぐ</button><button id="land">とまる</button></div>
 <div id="cr">3D都市モデル：国土交通省 <a href="https://www.mlit.go.jp/plateau/">PLATEAU</a>（2025年度）を加工　写真・標高：<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a></div>
 <div id="stick"><i></i></div><div id="veil"><span></span></div>
 <dialog id="map" aria-labelledby="mh"><header><h2 id="mh">どこへ行く？</h2><button id="close">閉じる</button></header><div class="m"><div class="w"><canvas id="mc" aria-label="地図。押した場所へ移動する"></canvas><div id="pins"></div></div><div><p style="margin-bottom:10px">地図を押すと、その場所へ行ける。色がついているのは、もう飛んだところ。</p><div id="list"></div></div></div></dialog>
 <script>addEventListener('error',e=>fail());addEventListener('unhandledrejection',e=>fail());function fail(){const l=document.getElementById('load');if(l&&!l.hidden)l.textContent='読み込めませんでした。ブラウザを新しくするか、別の端末で試してください。'}</script>
-<script type="module" src="fly.js?v=11"></script></body></html>
+<script type="module" src="fly.js?v=12"></script></body></html>

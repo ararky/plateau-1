@@ -260,6 +260,8 @@ $('list').onclick=e=>{const b=e.target.closest('button');if(b)depart(SP[+b.datas
 mc.onclick=e=>{const r=mc.getBoundingClientRect();depart({x:A[0]+(e.clientX-r.left)/r.width*(A[2]-A[0]),z:A[1]+(e.clientY-r.top)/r.height*(A[3]-A[1]),y:60})};
 
 // ---- 回す
+// テレビへ送れる動画がある場所（docs/tv）
+const TV={新川:'shinkawa',永代橋:'eitaibashi',茅場町:'kayabacho',日本橋:'nihonbashi',八丁堀:'hatchobori',八重洲:'yaesu',丸の内:'marunouchi',浅草寺:'asakusa'};
 let ema=16,cnt=0,sum=0,sn=0,prev=0,turn=0,stuck=0,hold=0,lastT=0,where='';
 const render=()=>{U.gz.value.set(pos.x,pos.z);U.bt.value=beat();U.tm.value=T;U.fd.value=1.18/far;cam.position.copy(camP);cam.fov=(innerWidth<innerHeight?66:50)+ss(8,22,spd)*8;cam.updateProjectionMatrix();cam.lookAt(camL);cam.rotateZ(roll*(calm?0:-.55)*-1);cam.updateMatrixWorld();sky.position.copy(camP);lod();cullTiles();
  if(phone&&photo){R.setRenderTarget(null);R.render(S,cam);draw();return}
@@ -272,7 +274,7 @@ const tune=ms=>{if(q.has('fix')||hold-->0)return;if(ms<(phone?40:20.5)){prev=0;r
 const tick=now=>{if(phone&&now-last<30){requestAnimationFrame(tick);return}live=true;const dt=Math.min((now-last)/1000||.016,.05);const raw=now-last;last=now;if(!$('map').open&&!document.hidden){T+=dt;flap+=dt*(8.2+4*Math.max(pitch,0)*2);if(mode!=='move')step(dt);palStep(dt);if(U.wr.value<1e5){U.wr.value+=dt*(260+U.wr.value*2.2);if(U.wr.value>9000){U.wr.value=1e6;U.la.value=U.lb.value}}
   render();
   settle();if(raw<250&&mode!=='move'){ema+=(raw-ema)*.05;sum+=raw;if(++sn>=45){tune(sum/sn);sum=sn=0}}
-  if(now-lastT>400){lastT=now;stream();let b=null,bd=1e9;for(const s of SP){const d=Math.hypot(s.x-pos.x,s.z-pos.z);if(d<bd){bd=d;b=s}}if(heading&&mode!=='move'){const d=Math.hypot(heading.x-pos.x,heading.z-pos.z);if(d<120||d>560)heading=null;else{b=heading;bd=0}}const t=bd<500?`${b.w} ${b.n}`:`${b.n}から${(bd/1000).toFixed(1)}km`;if(t!==where)$('where').textContent=where=t}}
+  if(now-lastT>400){lastT=now;stream();let b=null,bd=1e9;for(const s of SP){const d=Math.hypot(s.x-pos.x,s.z-pos.z);if(d<bd){bd=d;b=s}}if(heading&&mode!=='move'){const d=Math.hypot(heading.x-pos.x,heading.z-pos.z);if(d<120||d>560)heading=null;else{b=heading;bd=0}}const t=bd<500?`${b.w} ${b.n}`:`${b.n}から${(bd/1000).toFixed(1)}km`;if(t!==where)$('where').textContent=where=t;const v=bd<700&&TV[b.n];$('tv').hidden=!v;if(v)$('tv').href='../?v='+v}}
  if(!gone)requestAnimationFrame(tick)};
 addEventListener('resize',size);size();
 if(back)goto(back.x,back.z,0,back.y,back.h);else goto(START.x,START.z,START.d,START.y,START.h);
@@ -288,4 +290,6 @@ note=()=>`${photo?'元の色':['','刷る','跳ねる','柄'][style]} ${where} �
 where3=()=>mode==='fly'?{t:Date.now(),x:pos.x,z:pos.z,y:Math.max(30,pos.y-Math.max(ground(pos.x,pos.z),0)),h:yaw*180/Math.PI,s:style}:null;
 if(back){start(true);addEventListener('pointerup',()=>audio(),{once:true,capture:true})}
 window.fly={snd:()=>ac?.state+(src?' 再生中':''),tiles,walls,PI:()=>PI,safe,draw,tune,gb,rt,land,U,chunks,print,pal,pos,goto,step,render,setStyle,travel,SP,surf,stream,R,set:(o)=>{if('yaw'in o)yaw=o.yaw;if('T'in o)T=o.T},get:()=>({y:pos.y,yaw,pitch,roll,spd,perch,mode,ema,qual,far,ready:ready.length,s:surf(pos.x,pos.z),n:chunks.size,tri:R.info.render.triangles,cy:camP.y,cs:surf(camP.x,camP.z)}),K};
-requestAnimationFrame(t=>{last=t;tick(t)});
+// ?rec: 動画に書き出すとき用。時計を使わず1コマずつ進める（film.js）
+if(q.has('rec')){live=true;let n=0;fly.frame=async(dt,x,y,show=true)=>{if(x!==undefined)Object.assign(stick,{on:true,x,y});T+=dt;flap+=dt*(8.2+4*Math.max(pitch,0)*2);step(dt);if(n++%15===0)for(const t0=performance.now();(stream()>0||pb||busy)&&performance.now()-t0<20000;){settle();await new Promise(r=>setTimeout(r,15))}settle();if(show)render()}}
+else requestAnimationFrame(t=>{last=t;tick(t)});
