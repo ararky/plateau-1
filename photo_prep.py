@@ -27,14 +27,17 @@ def tile(x):
         if not len(F):continue
         lo,hi=V[F].reshape(-1,3).min(0),V[F].reshape(-1,3).max(0);c=((lo+hi)/2)[[0,2]]
         if dist(c)>650:continue
-        im=Image.open(io.BytesIO(img)).convert('RGB');w,h=im.size;s=max(min(1024/max(w,h),1),.25) if max(w,h)<=4096 else 1024/max(w,h)
+        im=Image.open(io.BytesIO(img)).convert('RGB');w,h=im.size;HI=b'';hz=0
+        if max(w,h)>1024:  # 近くで見る用。長辺2048まで
+            s=min(1,2048/max(w,h));hm=im.resize((round(w*s),round(h*s)),Image.LANCZOS) if s<1 else im;HB=io.BytesIO();hm.save(HB,'WEBP',quality=55,method=4);HI=HB.getvalue();hz=round(hm.width*hm.height/1e6,2)
+        s=max(min(1024/max(w,h),1),.25) if max(w,h)<=4096 else 1024/max(w,h)
         s=min(s,.5) if max(w,h)>1024 else s
         im=im.resize((max(8,round(w*s)),max(8,round(h*s))),Image.BOX);B=io.BytesIO();im.save(B,'WEBP',quality=62,method=4);HB=io.BytesIO();im.resize((max(4,im.width//2),max(4,im.height//2)),Image.BOX).save(HB,'WEBP',quality=68,method=4)
         r=V-[0,N,0];r=np.round(r,2);q=np.concatenate([r,np.nan_to_num(uv)],1)[F.reshape(-1)];u,i=np.unique(np.round(q,5),axis=0,return_inverse=True)
         a=u[:,:3].min(0);z=np.maximum(u[:,:3].max(0)-a,.01);p=np.round((u[:,:3]-a)/z*65535).astype('<u2');ua=np.floor(u[:,3:].min(0)*64)/64;uz=np.maximum(np.ceil(u[:,3:].max(0)*64)/64-ua,1/64);t=np.round((u[:,3:]-ua)/uz*65535).astype('<u2')
         i=i.ravel().astype('<u2' if len(u)<65536 else '<u4')
         g=gzip.compress(np.array([len(u),len(i)],'<u4').tobytes()+np.concatenate([a,z,ua,uz]).astype('<f4').tobytes()+p.T.tobytes()+t.T.tobytes()+i.tobytes(),9,mtime=0)
-        bb=np.unique(b[F]);out.append((g,(B.getvalue(),HB.getvalue()),im.size,[ids[q] for q in bb if ids and q<len(ids)],lo.round(1).tolist(),hi.round(1).tolist(),float((abs(uv-.5)>.501).mean()),None if ids else V[F][n[ok][:,1]>.3*l[ok]][...,[0,2]].astype('f4')))
+        bb=np.unique(b[F]);out.append((g,(B.getvalue(),HB.getvalue(),HI,hz),im.size,[ids[q] for q in bb if ids and q<len(ids)],lo.round(1).tolist(),hi.round(1).tolist(),float((abs(uv-.5)>.501).mean()),None if ids else V[F][n[ok][:,1]>.3*l[ok]][...,[0,2]].astype('f4')))
     return k,fn,out
 if __name__=='__main__':
     from multiprocessing import get_context
@@ -46,7 +49,8 @@ if __name__=='__main__':
         for k,fn,o in p.imap(tile,J,2):
             for g,w,sz,ids,lo,hi,ov,rf in o:
                 n=len(I)+1;open(f'{W}/p/{n}.gz','wb').write(g);open(f'{W}/p/{n}.webp','wb').write(w[0]);open(f'{W}/p/{n}_s.webp','wb').write(w[1])
-                I.append([round((lo[0]+hi[0])/2),round((lo[2]+hi[2])/2),round(np.hypot(hi[0]-lo[0],hi[2]-lo[2])/2),round(sz[0]*sz[1]/1e6,2),round(lo[1]-N),round(hi[1]-N)])
+                if w[2]:open(f'{W}/p/{n}_h.webp','wb').write(w[2])
+                I.append([round((lo[0]+hi[0])/2),round((lo[2]+hi[2])/2),round(np.hypot(hi[0]-lo[0],hi[2]-lo[2])/2),round(sz[0]*sz[1]/1e6,2),round(lo[1]-N),round(hi[1]-N),w[3]])
                 for q in ids:M[q]=n
                 if rf is not None:
                     for t in rf:dc.polygon([(x+2100,z+4700) for x,z in t.tolist()],fill=n)
