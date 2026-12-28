@@ -205,9 +205,9 @@ const step=dt=>{let [ix,iy,bo]=input();if(mode==='title'){ix=.10*Math.sin(T*.25)
 
 // ---- 音
 let ac,src,gain,t0a=0,sound=true,abuf;
-// スマホは曲を丸ごと展開せず、流しながら鳴らす
-let el=null,lap=0,lastA=0;const audio=async()=>{if(phone){if(safe>1)return;if(!el){el=new Audio('loop.m4a');el.loop=true;el.muted=!sound}el.play().catch(()=>{});return}if(ac){ac.resume();return}try{ac=new(window.AudioContext||webkitAudioContext)();gain=ac.createGain();gain.connect(ac.destination);gain.gain.value=sound?.8:0;ac.resume();const b=await(await fetch('bgm.m4a')).arrayBuffer();abuf=await ac.decodeAudioData(b);src=ac.createBufferSource();src.buffer=abuf;src.loop=true;src.loopStart=12;src.loopEnd=60;src.connect(gain);t0a=ac.currentTime+.05;src.start(t0a,0)}catch(e){console.warn('音',e.message);src=null}};
-const beat=()=>{if(el&&!el.paused){const t=el.currentTime;if(t<lastA-1)lap+=48;lastA=t;return t+lap}return beat0()};const beat0=()=>src&&ac.state==='running'?Math.max(ac.currentTime-t0a,0):T;
+// <audio>で鳴らすとiPhoneは音の出口を「音楽用」に切り替え、テレビへのミラーリングが切れることがある。Web Audioなら切り替わらない
+const audio=async()=>{if(safe>1)return;if(ac){ac.resume();return}try{ac=new(window.AudioContext||webkitAudioContext)();gain=ac.createGain();gain.connect(ac.destination);gain.gain.value=sound?.8:0;ac.resume();const b=await(await fetch('bgm.m4a')).arrayBuffer();abuf=await ac.decodeAudioData(b);src=ac.createBufferSource();src.buffer=abuf;src.loop=true;src.loopStart=12;src.loopEnd=60;src.connect(gain);t0a=ac.currentTime+.05;src.start(t0a,0)}catch(e){console.warn('音',e.message);src=null}};
+const beat=()=>src&&ac.state==='running'?Math.max(ac.currentTime-t0a,0):T;
 
 // ---- 重ねる絵（看板とカモメ）
 const pr=v=>{const p=v.clone().project(cam);return [(p.x+1)/2*ov.width,(1-p.y)/2*ov.height,p.z]};
@@ -237,14 +237,16 @@ const roost=()=>{const ax=pos.x+Math.sin(yaw)*55,az=pos.z-Math.cos(yaw)*55,ci=Ma
 const land=()=>{if(mode!=='fly')return;if(perch===2){perch=0;pitch=.4;spd=6;pos.y+=4;$('land').textContent='とまる'}else{perch=perch?0:1;if(perch)ro=roost();$('land').textContent=perch?'飛び立つ':'とまる'}};
 $('go').onclick=start;$('go4').onclick=async()=>{await setStyle(1);start()};$('land').onclick=land;
 document.querySelectorAll('#st button').forEach(b=>b.onclick=()=>setStyle(+b.dataset.s));
-$('snd').onclick=()=>{sound=!sound;if(el)el.muted=!sound;if(gain)gain.gain.setTargetAtTime(sound?.8:0,ac.currentTime,.05);if(sound&&mode==='fly')audio();$('snd').textContent=sound?'音 入':'音 切';$('snd').setAttribute('aria-pressed',sound)};
+$('snd').onclick=()=>{sound=!sound;if(gain)gain.gain.setTargetAtTime(sound?.8:0,ac.currentTime,.05);if(sound&&mode==='fly')audio();$('snd').textContent=sound?'音 入':'音 切';$('snd').setAttribute('aria-pressed',sound)};
 const bb=$('boost');for(const e of['pointerdown'])bb.addEventListener(e,x=>{boost=true;bb.setPointerCapture(x.pointerId)});for(const e of['pointerup','pointercancel','lostpointercapture'])bb.addEventListener(e,()=>boost=false);
 ov.addEventListener('pointerdown',e=>{if(mode!=='fly')return;Object.assign(stick,{on:true,x:0,y:0,X:e.clientX,Y:e.clientY,id:e.pointerId});ov.setPointerCapture(e.pointerId);const k=$('stick');k.style.left=e.clientX+'px';k.style.top=e.clientY+'px';k.classList.add('on')});
 ov.addEventListener('pointermove',e=>{if(!stick.on||e.pointerId!==stick.id)return;stick.x=clamp((e.clientX-stick.X)/80,-1,1);stick.y=clamp(-(e.clientY-stick.Y)/80,-1,1);$('stick').firstElementChild.style.transform=`translate(${stick.x*34}px,${-stick.y*34}px)`});
 for(const e of['pointerup','pointercancel'])ov.addEventListener(e,x=>{if(x.pointerId===stick.id){stick.on=false;$('stick').classList.remove('on');$('stick').firstElementChild.style.transform=''}});
 addEventListener('keydown',e=>{if($('map').open||e.ctrlKey||e.metaKey)return;K[e.code]=true;if(/^Arrow|Space/.test(e.code)&&!(e.code==='Space'&&e.target.tagName==='BUTTON'))e.preventDefault();if(e.repeat)return;if(e.code==='Space'&&e.target.tagName!=='BUTTON')mode==='title'?start():land();if(e.code==='KeyM')openMap();if(/^Digit[1234]$/.test(e.code))setStyle([4,1,2,3][e.code[5]-1])});
 addEventListener('keyup',e=>K[e.code]=false);addEventListener('blur',()=>{for(const k in K)K[k]=false;boost=false;stick.on=false;$('stick').classList.remove('on')});
-document.addEventListener('visibilitychange',()=>{if(el)document.hidden?el.pause():mode==='fly'&&el.play().catch(()=>{});if(ac)document.hidden?ac.suspend():mode==='fly'&&ac.resume()});
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():mode==='fly'&&ac.resume()});
+// 着信や出力先の切り替えで音が止まったら、次に触ったとき鳴らし直す
+addEventListener('pointerup',()=>{if(ac&&sound&&mode==='fly'&&ac.state!=='running')ac.resume().catch(()=>{})},true);
 // 地図
 const mc=$('mc'),m2=mc.getContext('2d');mc.width=PW;mc.height=PH;
 const drawMap=()=>{
@@ -284,6 +286,6 @@ let gone=false;cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(
  $('veil').firstElementChild.textContent='ちょっと待って';setTimeout(()=>{lost=true;location.reload()},n>1?16000:2500)});
 note=()=>`${photo?'元の色':['','刷る','跳ねる','柄'][style]} ${where} 距離${far|0} 画質${qual.toFixed(2)} 街${chunks.size} 壁${tiles.size} ${ema.toFixed(0)}ms`;mark('表題');
 where3=()=>mode==='fly'?{t:Date.now(),x:pos.x,z:pos.z,y:Math.max(30,pos.y-Math.max(ground(pos.x,pos.z),0)),h:yaw*180/Math.PI,s:style}:null;
-if(back){start(true);addEventListener('pointerdown',()=>audio(),{once:true,capture:true})}
-window.fly={tiles,walls,PI:()=>PI,safe,draw,tune,gb,rt,land,U,chunks,print,pal,pos,goto,step,render,setStyle,travel,SP,surf,stream,R,set:(o)=>{if('yaw'in o)yaw=o.yaw;if('T'in o)T=o.T},get:()=>({y:pos.y,yaw,pitch,roll,spd,perch,mode,ema,qual,far,ready:ready.length,s:surf(pos.x,pos.z),n:chunks.size,tri:R.info.render.triangles,cy:camP.y,cs:surf(camP.x,camP.z)}),K};
+if(back){start(true);addEventListener('pointerup',()=>audio(),{once:true,capture:true})}
+window.fly={snd:()=>ac?.state+(src?' 再生中':''),tiles,walls,PI:()=>PI,safe,draw,tune,gb,rt,land,U,chunks,print,pal,pos,goto,step,render,setStyle,travel,SP,surf,stream,R,set:(o)=>{if('yaw'in o)yaw=o.yaw;if('T'in o)T=o.T},get:()=>({y:pos.y,yaw,pitch,roll,spd,perch,mode,ema,qual,far,ready:ready.length,s:surf(pos.x,pos.z),n:chunks.size,tri:R.info.render.triangles,cy:camP.y,cs:surf(camP.x,camP.z)}),K};
 requestAnimationFrame(t=>{last=t;tick(t)});
