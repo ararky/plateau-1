@@ -9,7 +9,18 @@ from PIL import Image,ImageFilter
 Image.MAX_IMAGE_PIXELS=None
 meta=json.load(open(O+'/meta.json'));N=meta['N'];CELL=1500
 def gz(fn,*a):
-    b=gzip.compress(b''.join(np.ascontiguousarray(x).tobytes() for x in a),9);open(f'{W}/{fn}','wb').write(b);return len(b)
+    b=gzip.compress(b''.join(np.ascontiguousarray(x).tobytes() for x in a),9,mtime=0);open(f'{W}/{fn}','wb').write(b);return len(b)
+PT=json.load(open(O+'/phototile.json')) if os.path.exists(O+'/phototile.json') else {}
+CV=np.load(O+'/photocover.npy') if os.path.exists(O+'/photocover.npy') else None
+def cover(u,i):  # 屋根の中の点が写真つき建物の屋根に6割以上重なれば、その区画の番号
+    T=u[i];w=np.array([[1,1,1],[4,1,1],[1,4,1],[1,1,4]])/np.array([[3],[6],[6],[6]]);p=np.einsum('kj,tjc->tkc',w,T).reshape(-1,2);x=(p[:,0]+2100).astype(int);z=(p[:,1]+4700).astype(int);ok=(x>=0)&(z>=0)&(x<CV.shape[1])&(z<CV.shape[0])
+    if not ok.all():return 0
+    v=CV[z,x];ar=np.repeat(abs((T[:,1,0]-T[:,0,0])*(T[:,2,1]-T[:,0,1])-(T[:,1,1]-T[:,0,1])*(T[:,2,0]-T[:,0,0])),4);h=v>0
+    return int(np.bincount(v[h],ar[h]).argmax()) if ar[h].sum()>.6*ar.sum() else 0
+def ptile(q):  # 同じ場所・大きさの写真タイルの番号
+    lo,hi=q.min(0),q.max(0)
+    if hi[1]>500 and TI:return int(np.argmax([t[5] for t in TI]))+1  # スカイツリー
+    c=[(lo[0]+hi[0])/2,(lo[2]+hi[2])/2,np.hypot(hi[0]-lo[0],hi[2]-lo[2])/2];d=[abs(np.array(t[:3])-c).max() for t in TI];return int(np.argmin(d))+1 if d and min(d)<3 else 0
 def lod1(x):
     k,fn=x
     try:ids,ps=P.load(fn)
@@ -28,10 +39,12 @@ def lod1(x):
             xz=np.round(V[F[r]].reshape(-1,3)[:,[0,2]],2);u,i=np.unique(xz,axis=0,return_inverse=True);i=i.reshape(-1,3)
             i=i[(i[:,0]!=i[:,1])&(i[:,1]!=i[:,2])&(i[:,0]!=i[:,2])]
             if not len(i):continue
-            c=(u.min(0)+u.max(0))/2;seed=int(ids[q][-4:],16)%251 if ids and q<len(ids) and ids[q] else q%251
+            c=(u.min(0)+u.max(0))/2;pt=PT.get(ids[q],0) if ids and q<len(ids) else 0
+            if not pt and CV is not None and k.startswith('13106'):pt=cover(u,i)
+            seed=int(ids[q][-4:],16)%251 if ids and q<len(ids) and ids[q] else q%251
             a=ad[q] if q<len(ad) else None;inr=-78<c[0]-(c[1]+490)*.045<172 and -868<c[1]+(c[0]-50)*.05<-484
             mid=k.startswith('13107') and (a=='東京都墨田区緑一丁目' or (not a and inr))
-            out.append((c,lo-N,hi-lo,seed,mid,u,i))
+            out.append((c,lo-N,hi-lo,seed,mid,u,i,pt))
     return out
 if __name__=='__main__':
     from multiprocessing import get_context
@@ -51,12 +64,13 @@ if __name__=='__main__':
         v=np.concatenate([b[5] for b in L])-np.array([cx,cz])*CELL+300
         v=np.clip(np.round(v/2100*65535),0,65535).astype('<u2')
         s=gz(f'b_{cx}_{cz}.gz',np.array([len(L),len(v),nt.sum()],'<u4'),nv,nt,np.array([round(b[1]*10) for b in L],'<i2'),np.array([round(b[2]*10) for b in L],'<u2'),
-             np.array([b[3] for b in L],'<u2')+np.array([b[4]*1000 for b in L],'<u2'),v[:,0],v[:,1],np.concatenate([b[6] for b in L]).astype('<u2'))
+             np.array([b[3] for b in L],'<u2')+np.array([b[4]*1000 for b in L],'<u2'),v[:,0],v[:,1],np.concatenate([b[6] for b in L]).astype('<u2'),np.array([b[7] for b in L],'<u2'))
         idx.append([cx,cz,len(L)]);tot+=s
-    print('棟数',sum(i[2] for i in idx),'緑一丁目',sum(b[4] for L in C.values() for b in L),'MB',tot/1e6)
+    print('写真つき',sum(b[7]>0 for L in C.values() for b in L));print('棟数',sum(i[2] for i in idx),'緑一丁目',sum(b[4] for L in C.values() for b in L),'MB',tot/1e6)
     if not ONLY:
         # 橋と、とても高い建物はそのままの形で
         G=[]
+        TI=json.load(open(W+'/p/index.json')) if os.path.exists(W+'/p/index.json') else []
         for i in json.load(open(O+'/index.json')):
             k,n=i['name'],i['n']
             if 'brid' not in k and 'bldg_lod2' not in k:continue
@@ -65,9 +79,9 @@ if __name__=='__main__':
             if s.any():
                 q=p[s].copy();q[:,1]-=N;g=h[s].copy();g[:,0]-=N;g[:,2]%=1000
                 if 'brid' in k:g[:,1]=0
-                G.append(np.concatenate([q,g],1));print(k,s.sum()//3,q.min(0).round(),q.max(0).round())
-        G=np.concatenate(G).astype('<f4');G[:,:3]=np.round(G[:,:3],2);u,i=np.unique(G,axis=0,return_inverse=True)
-        print('橋ほか',len(i)//3,gz('m.gz',np.array([len(u),len(i)],'<u4'),u.T.astype('<f4'),i.astype('<u4').ravel()))
+                G.append(np.concatenate([q,g,np.full((len(q),1),ptile(q) if '_t' in k else 0)],1));print(k,s.sum()//3,ptile(q) if '_t' in k else 0)
+        G=np.concatenate(G).astype('<f4');print('写真つきの橋など',sorted(set(G[:,6])));G[:,:3]=np.round(G[:,:3],2);u,i=np.unique(G,axis=0,return_inverse=True)
+        print('橋ほか',len(i)//3,gz('m2.gz',np.array([len(u),len(i)],'<u4'),u.T.astype('<f4'),i.astype('<u4').ravel()))
     # 地面: R水 G緑 B明るさ
     def lin(a):a=a/255.;return np.where(a<.04045,a/12.92,((a+.055)/1.055)**2.4)
     def mask(src,ext,wat,box,m,fn):

@@ -11,7 +11,7 @@ for w in('13107','13108'):
 for w in('13101','13102','13103','13106'):
     for k in('bldg_lod1','brid_lod1','wtr_lod1','bldg_lod2'):
         i=w+'_'+k
-        if i in U: jobs[i]=mid if k.endswith('lod2') else wide
+        if i in U: jobs[i]=((139.754,)+mid[1:] if w=='13101' else mid) if k.endswith('lod2') else wide
         else: print('none',i)
 def get(u,p):
     if os.path.exists(p): return

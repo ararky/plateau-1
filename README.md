@@ -1,4 +1,4 @@
-# plateau-1
+# 下町ぶらり
 
 墨田区緑一丁目から清澄白河まで、ユリカモメが清澄通りの上を飛ぶ72秒のアニメーション。
 国土交通省の3D都市モデル PLATEAU を、版画風に描いている。
@@ -51,6 +51,7 @@ python3 bgm.py
 上の1の後に:
 
 ```sh
+python3 -I photo_prep.py data out docs/fly/d # 写真の色のモード用（壁の写真636区画と航空写真、約85MB）
 python3 -I web_prep.py data out docs/fly/d   # 約20万棟を約10MBに詰める
 cd app && npm run fly                        # app/fly.js と app/chunk.js から docs/fly/ へ
 ```
