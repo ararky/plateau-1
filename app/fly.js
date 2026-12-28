@@ -4,7 +4,7 @@ import {gull,wob,ell,rnd,setInk} from './gull.js';
 const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);
 const phone=(q.has('phone')||matchMedia('(pointer:coarse)').matches),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // スマホ: 場所と状態を端末の中にだけ書いておく。途中で落ちたら、何も聞かずに一段軽くして同じ場所から続ける
-const rec=(k,v)=>{try{if(v===undefined)return localStorage.getItem('fly9-'+k);localStorage.setItem('fly9-'+k,v)}catch{return null}};
+const rec=(k,v)=>{try{if(v===undefined)return localStorage.getItem('fly10-'+k);localStorage.setItem('fly10-'+k,v)}catch{return null}};
 const died=phone&&rec('on')==='1',safe=phone?(q.has('safe')?+q.get('safe'):Math.min(2,(+rec('lv')||0)+(died?1:0))):0;
 let lost=false,back=null,stage='準備',note=()=>'',where3=()=>null;const mark=s=>{if(s)stage=s;if(!phone)return;rec('at',`${stage} ${Math.round(performance.now()/1000)}秒 段階${safe} ${note()}`);const w=where3();if(w)rec('pos',JSON.stringify(w))};
 if(phone){if(died){rec('log',((rec('log')||'')+'\n'+(rec('at')||'なし')).slice(-900));try{const b=JSON.parse(rec('pos'));if(b&&Date.now()-b.t<9e4)back=b}catch{}}
@@ -211,12 +211,15 @@ const beat=()=>{if(el&&!el.paused){const t=el.currentTime;if(t<lastA-1)lap+=48;l
 
 // ---- 重ねる絵（看板とカモメ）
 const pr=v=>{const p=v.clone().project(cam);return [(p.x+1)/2*ov.width,(1-p.y)/2*ov.height,p.z]};
+// 看板の文字は一度だけ絵にして、あとは拡大縮小して貼る。大きさを変えながら毎コマ文字を描くと、Safariはフォントを作り続けて数GB使い、落ちる
+let fontOk=false;const signs=new Map(),label=(s,k)=>{const F=Math.max(8,Math.round(44*k)),key=[F,style,fontOk].join();let e=signs.get(s.n);if(e?.key===key)return e;const c=e?.c||document.createElement('canvas'),x=c.getContext('2d'),f1=`${F}px "Dela Gothic One"`,f2=`${Math.round(F*.545)}px "Dela Gothic One"`;x.font=f1;const a=x.measureText(s.n).width;x.font=f2;const b=x.measureText(s.w).width,g=F*.27;c.width=Math.ceil(a+g+b+2);c.height=Math.ceil(F*1.6);
+ x.textBaseline='middle';x.font=f1;x.fillStyle=PC.paper;x.fillText(s.n,0,c.height/2+F*.045);x.font=f2;x.fillStyle=PC.hi;x.fillText(s.w,a+g,c.height/2+F*.09);e={key,c,F};signs.set(s.n,e);return e};
 const draw=()=>{const c=c2,w=ov.width,h=ov.height,k=clamp(Math.min(h/1080,w/1100),.34,1.4)*(phone?1.25:1);c.clearRect(0,0,w,h);const sd=Math.floor(T*6)%3+1;setInk(PC,true);
  const L=[];for(const s of SP){const d=Math.hypot(s.x-camP.x,s.z-camP.z);if(d>2600&&!(s.n.includes('スカイ')&&d<6000))continue;const g=Math.max(ground(s.x,s.z),0),ht=s.n.includes('スカイ')?640:70,v=new THREE.Vector3(s.x,g+ht,s.z);if(v.clone().applyMatrix4(cam.matrixWorldInverse).z>-20)continue;L.push([d,s,pr(v),pr(new THREE.Vector3(s.x,g,s.z))])}
- L.sort((a,b)=>a[0]-b[0]);const used=[];for(const [d,s,p,b] of L){const a=1-ss(2100,2600,s.n.includes('スカイ')?d*.43:d),z=mix(1,.62,ss(300,2000,d));if(a<=0)continue;const fs=44*k*z,f2=24*k*z;c.save();c.globalAlpha=a;c.lineCap=c.lineJoin='round';c.font=`${fs}px "Dela Gothic One"`;const w1=c.measureText(s.n).width;c.font=`${f2}px "Dela Gothic One"`;const w2=c.measureText(s.w).width+12*k*z,pw=w1+w2+42*k*z,ph=fs*1.6;
+ L.sort((a,b)=>a[0]-b[0]);const used=[];for(const [d,s,p,b] of L){const a=1-ss(2100,2600,s.n.includes('スカイ')?d*.43:d),z=mix(1,.62,ss(300,2000,d));if(a<=0)continue;const lb=label(s,k),q1=44*k*z/lb.F,fs=44*k*z;c.save();c.globalAlpha=a;c.lineCap=c.lineJoin='round';const pw=lb.c.width*q1+42*k*z,ph=fs*1.6;
   const y=Math.min(Math.max(p[1],ph+72*ov.height/innerHeight),b[1]-40*k);if(p[0]<-pw||p[0]>w+pw||used.some(o=>Math.abs(o[0]-p[0])<(o[2]+pw)/2+8*k&&Math.abs(o[1]-y)<(o[3]+ph)/2+4*k)){c.restore();continue}used.push([p[0],y-ph/2,pw,ph]);wob(c,[[p[0],y],[p[0]+2*k,(y+b[1])/2],[b[0],b[1]]],false,sd,2*k);c.strokeStyle=PC.paper;c.lineWidth=11*k*z;c.stroke();c.strokeStyle=PC.ink;c.lineWidth=5.5*k*z;c.stroke();
   c.translate(p[0],y-ph/2);c.rotate(rnd(s.n.length,3)*.05);const X=pw/2,Y=ph/2;wob(c,[[-X,-Y],[-X,-Y],[0,-Y+1.5*k],[X,-Y],[X,-Y],[X+2*k,0],[X,Y],[X,Y],[0,Y+1.5*k],[-X,Y],[-X,Y],[-X-2*k,0]],true,sd,2.6*k*z);c.save();c.translate(7*k*z,7*k*z);c.fillStyle=PC.b;c.fill();c.restore();c.fillStyle=PC.ink;c.fill();
-  c.textBaseline='middle';c.fillStyle=PC.paper;c.font=`${fs}px "Dela Gothic One"`;c.fillText(s.n,-X+21*k*z,2*k);c.font=`${f2}px "Dela Gothic One"`;c.fillStyle=PC.hi;c.fillText(s.w,-X+21*k*z+w1+12*k*z,4*k);c.restore()}
+  c.drawImage(lb.c,-X+21*k*z,-Y,lb.c.width*q1,lb.c.height*q1);c.restore()}
  if(mode!=='move'){const p=pr(pos),cyc=Math.sin(flap),gl=boost||K.ShiftLeft||pitch<-.12;const sit=perch===2,fl=gl?.35+.05*Math.sin(T*6):cyc*.75+.12,s=1.12*k,a=[c,p[0],p[1]-(sit?30*k:0),s,sit?'side':'back',1,fl,sit?0:-roll*1.35,T,sit];setInk(PC,true);gull(...a);setInk(PC,false);gull(...a)}};
 
 // ---- 画面の部品
@@ -271,7 +274,7 @@ const tick=now=>{if(phone&&now-last<30){requestAnimationFrame(tick);return}live=
  if(!gone)requestAnimationFrame(tick)};
 addEventListener('resize',size);size();
 if(back)goto(back.x,back.z,0,back.y,back.h);else goto(START.x,START.z,START.d,START.y,START.h);
-document.fonts.load('40px "Dela Gothic One"',SP.map(s=>s.n+s.w).join('')).catch(()=>{});
+document.fonts.load('40px "Dela Gothic One"',SP.map(s=>s.n+s.w).join('')).then(()=>fontOk=true).catch(()=>{});
 if(style===4){try{await usePhoto(true)}catch(e){console.warn(e);style=1}press()}
 {const n0=Math.max(stream(),1);let n;const t0=performance.now();while((n=stream())>0&&performance.now()-t0<30000){$('load').textContent=`街を読み込み中 ${n0-n}／${n0}`;await new Promise(r=>setTimeout(r,100))}}
 $('load').hidden=true;$('go').hidden=$('dest2').hidden=false;$('go4').hidden=!photo;$('go').focus({preventScroll:true});
