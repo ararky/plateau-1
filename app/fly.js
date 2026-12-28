@@ -261,7 +261,7 @@ mc.onclick=e=>{const r=mc.getBoundingClientRect();depart({x:A[0]+(e.clientX-r.le
 
 // ---- 回す
 // テレビへ送れる動画がある場所（docs/tv）
-const TV={新川:'shinkawa',永代橋:'eitaibashi',日本橋:'nihonbashi'};
+const TV={新川:'shinkawa',永代橋:'eitaibashi',茅場町:'kayabacho',日本橋:'nihonbashi',八丁堀:'hatchobori',八重洲:'yaesu',丸の内:'marunouchi',浅草寺:'asakusa'};
 let ema=16,cnt=0,sum=0,sn=0,prev=0,turn=0,stuck=0,hold=0,lastT=0,where='';
 const render=()=>{U.gz.value.set(pos.x,pos.z);U.bt.value=beat();U.tm.value=T;U.fd.value=1.18/far;cam.position.copy(camP);cam.fov=(innerWidth<innerHeight?66:50)+ss(8,22,spd)*8;cam.updateProjectionMatrix();cam.lookAt(camL);cam.rotateZ(roll*(calm?0:-.55)*-1);cam.updateMatrixWorld();sky.position.copy(camP);lod();cullTiles();
  if(phone&&photo){R.setRenderTarget(null);R.render(S,cam);draw();return}
