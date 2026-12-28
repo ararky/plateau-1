@@ -3,7 +3,7 @@ D=sys.argv[1]
 def rng(z,bb):
     f=lambda lo,la:((lo+180)/360*2**z,(1-math.asinh(math.tan(math.radians(la)))/math.pi)/2*2**z)
     x0,y0=f(bb[0],bb[3]);x1,y1=f(bb[2],bb[1]);return [(z,x,y) for x in range(int(x0),int(x1)+1) for y in range(int(y0),int(y1)+1)]
-J=[('seamlessphoto','jpg',t) for t in rng(18,(139.7845,35.6715,139.8135,35.7045))+rng(15,(139.70,35.58,139.89,35.76))]
+J=[('seamlessphoto','jpg',t) for t in rng(18,(139.7845,35.6715,139.8135,35.7045))+rng(17,(139.757,35.6695,139.7845,35.6925))+rng(15,(139.70,35.58,139.89,35.76))]
 J+=[('dem5a_png','png',t) for t in rng(15,(139.70,35.58,139.89,35.76))]
 J+=[('std','png',t) for t in rng(16,(139.79,35.678,139.805,35.698))]
 def g(j):

@@ -16,9 +16,9 @@ const PAL={1:['#1d1a24','#f7ecd2','#e9582f','#2f9a93','#6f86a8','#7ea63a','#1c87
 3:['#1b1a26','#f8eed6','#e9582f','#f3a52b','#5d7fa6','#86ab3c','#1c8794','#dccba6','#ffb81c','#23a49d','#8fd0bf','#f8e3a4']};
 let style=1;const pal={},PC={};PK.forEach((k,i)=>{pal['p_'+k]={value:new THREE.Color(PAL[1][i])};PC[k]=PAL[1][i]});
 const U={...pal,hs1:{value:1},la:{value:1},lb:{value:1},wr:{value:1e6},gz:{value:new THREE.Vector2()},bt:{value:0},tm:{value:0},fd:{value:.0003},
- near:{value:null},far:{value:null},pm:{value:null},eN:{value:new THREE.Vector4()},eF:{value:new THREE.Vector4()}};
+ near:{value:null},mid:{value:null},eM:{value:new THREE.Vector4()},far:{value:null},pm:{value:null},eN:{value:new THREE.Vector4()},eF:{value:new THREE.Vector4()}};
 const G=`precision highp float;
-uniform vec3 ${PK.map(k=>'p_'+k).join(',')};uniform float hs1,la,lb,wr,bt,tm,fd;uniform vec2 gz;uniform sampler2D near,far,pm;uniform vec4 eN,eF;
+uniform vec3 ${PK.map(k=>'p_'+k).join(',')};uniform float hs1,la,lb,wr,bt,tm,fd;uniform vec2 gz;uniform sampler2D near,mid,far,pm;uniform vec4 eN,eM,eF;
 float look(vec2 p){return distance(p,gz)+14.*sin(p.x*.05)+9.*sin(p.y*.07)<wr?lb:la;}
 float ring(vec2 p){float d=distance(p,gz),f=fract(bt/1.5-d/420.);return exp(-pow((f-.5)/.13,2.))*(1.-smoothstep(620.,900.,d));}`;
 const F=G+`
@@ -28,7 +28,8 @@ float aas(float e,float x){float w=max(fwidth(x),.0001);return smoothstep(e-w,e+
 float komon(vec2 p,float k){vec2 q=p/7.;if(k<1.){vec2 c=step(.5,fract(q*.5));return abs(c.x-c.y);}
  if(k<2.)return aas(.5,abs(fract(q.x+q.y)-.5)*2.);if(k<3.){vec2 f=fract(q*.9)-.5;return 1.-aas(.30,length(f));}
  vec2 f=q;float row=floor(f.y*1.4);f.x+=.5*mod(row,2.);vec2 g=vec2(fract(f.x)-.5,fract(f.y*1.4));return aas(.5,fract(length(g*vec2(1.,.72))*3.4));}
-vec3 gmask(vec2 p){vec2 a=(p-eN.xy)/(eN.zw-eN.xy);if(all(greaterThan(a,vec2(.002)))&&all(lessThan(a,vec2(.998))))return texture2D(near,a).rgb;return texture2D(far,(p-eF.xy)/(eF.zw-eF.xy)).rgb;}
+vec3 gmask(vec2 p){vec2 a=(p-eN.xy)/(eN.zw-eN.xy);if(all(greaterThan(a,vec2(.002)))&&all(lessThan(a,vec2(.998))))return texture2D(near,a).rgb;
+ a=(p-eM.xy)/(eM.zw-eM.xy);if(all(greaterThan(a,vec2(.002)))&&all(lessThan(a,vec2(.998))))return texture2D(mid,a).rgb;return texture2D(far,(p-eF.xy)/(eF.zw-eF.xy)).rgb;}
 float printed(vec2 p){return texture2D(pm,(p-eF.xy)/(eF.zw-eF.xy)).r;}
 vec3 finish(vec3 col,vec3 flt,vec2 p,float d){float ff=1.-exp(-fd*fd*d*d);ff=floor(ff*5.+.35)/5.;float v=printed(p);
  float a=dots(smoothstep(.04,.42,v)*1.9,10.,.5),b=dots(smoothstep(.34,.80,v)*1.9,10.,1.1);
@@ -40,11 +41,11 @@ const mat=(vs,fs,o={})=>new THREE.ShaderMaterial({uniforms:U,vertexShader:vs,fra
 // ---- 舞台
 const cv=$('gl'),R=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:phone?'default':'high-performance'});R.toneMapping=THREE.NoToneMapping;
 const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,3,16000);
-const I=await(await fetch('d/index.json')).json(),A=I.area;U.eF.value.set(...A);U.eN.value.set(...I.near);
+const I=await(await fetch('d/index.json?v=3')).json(),A=I.area;U.eF.value.set(...A);U.eN.value.set(...I.near);
 // 画像はGPUへ送ったらすぐ手元から捨てる（iPhoneはメモリを使いすぎるとページごと落とされる）
 let base=null;const tex=async(u,keep)=>{const r=await fetch('d/'+u);if(!r.ok)throw Error(u);const m=await createImageBitmap(await r.blob());const t=new THREE.Texture(m);t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.anisotropy=phone?1:4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;R.initTexture(t);if(keep)keep(m);m.close();return t};
 const half=phone?'_s':'';const toMap=m=>{const w=Math.round((A[2]-A[0])/20),h=Math.round((A[3]-A[1])/20);base=document.createElement('canvas');base.width=w;base.height=h;const x=base.getContext('2d');x.drawImage(m,0,0,w,h);const d=x.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const c=a[i]>105?[28,135,148]:a[i+1]>115?[126,166,58]:a[i+2]>165?[247,236,210]:[224,207,168];a[i]=c[0];a[i+1]=c[1];a[i+2]=c[2]}x.putImageData(d,0,0)};
-const tf=await tex(`far${half}.webp`,toMap),tn=safe>1?tf:await tex(`near${half}.webp`),hb=await gz('h.gz');U.near.value=tn;U.far.value=tf;if(safe>1)U.eN.value.set(...A);
+const tf=await tex(`far${half}.webp`,toMap),tn=safe>1?tf:await tex(`near${half}.webp`),hb=await gz('h.gz');U.near.value=tn;U.far.value=tf;U.mid.value=safe?tf:await tex('mid.webp');U.eM.value.set(...(safe?A:I.mid));if(safe>1)U.eN.value.set(...A);
 const HG=new Int16Array(hb),[hw,hh]=I.hs;
 const ground=(x,z)=>{const u=clamp((x-A[0])/I.step,0,hw-1.001),v=clamp((z-A[1])/I.step,0,hh-1.001),i=u|0,j=v|0,a=u-i,b=v-j,g=(p,r)=>HG[r*hw+p]/20;return (g(i,j)*(1-a)+g(i+1,j)*a)*(1-b)+(g(i,j+1)*(1-a)+g(i+1,j+1)*a)*b};
 
@@ -131,7 +132,7 @@ const size=()=>{const w=innerWidth,h=innerHeight;dpr=Math.min(devicePixelRatio||
 
 // ---- 行き先（名前・区・経度・緯度・手前に出る距離・高さ・向き(度,北0東90)・看板の高さ）
 const KX=90516.6,KZ=110956.6;
-const SP=[['緑一丁目','墨田区',45,-660,0,95,1],['両国国技館','墨田区',139.7933,35.6969,420,110,20],['東京スカイツリー','墨田区',139.8107,35.7101,900,260,20],['錦糸町駅','墨田区',139.8140,35.6967,450,120,80],['浅草寺','台東区',139.7967,35.7148,420,110,0],['森下駅','江東区',-25,8,380,60,177],['清澄白河駅','江東区',25,655,380,70,175],['清澄庭園','江東区',-70,860,330,110,190],['門前仲町駅','江東区',139.7959,35.6719,380,90,180],['木場公園','江東区',139.8080,35.6750,450,130,180],['豊洲駅','江東区',139.7961,35.6550,600,150,200],['東京駅','千代田区',139.7671,35.6812,520,140,265],['銀座四丁目','中央区',139.7650,35.6717,420,110,220]]
+const SP=[['緑一丁目','墨田区',45,-660,0,95,1],['両国国技館','墨田区',139.7933,35.6969,420,110,20],['東京スカイツリー','墨田区',139.8107,35.7101,900,260,20],['錦糸町駅','墨田区',139.8140,35.6967,450,120,80],['浅草寺','台東区',139.7967,35.7148,420,110,0],['森下駅','江東区',-25,8,380,60,177],['清澄白河駅','江東区',25,655,380,70,175],['清澄庭園','江東区',-70,860,330,110,190],['門前仲町駅','江東区',139.7959,35.6719,380,90,180],['永代橋','隅田川',-990,1298,420,80,248],['新川','中央区',-1462,1287,380,80,262],['茅場町','中央区',-1753,1000,380,90,290],['八丁堀','中央区',-2003,1384,400,90,240],['日本橋','中央区',-2182,433,380,95,310],['八重洲','中央区',-2560,850,380,120,262],['丸の内','千代田区',-3120,750,430,170,275],['木場公園','江東区',139.8080,35.6750,450,130,180],['豊洲駅','江東区',139.7961,35.6550,600,150,200],['東京駅','千代田区',139.7671,35.6812,520,140,265],['銀座四丁目','中央区',139.7650,35.6717,420,110,220]]
 .map(([n,w,x,z,d,y,h,f])=>{if(x>100){const lo=x,la=z;x=(lo-139.7985)*KX;z=-(la-35.6880)*KZ}return {n,w,x,z,d,y:f?95:y,h}});
 SP[0]={n:'緑一丁目',w:'墨田区',x:45,z:-660,d:330,y:120,h:172};
 
@@ -141,7 +142,7 @@ const camP=new THREE.Vector3(),camL=new THREE.Vector3(),K={},stick={on:false,x:0
 const fwd=()=>new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
 const placeCam=()=>{const f=fwd();camP.copy(pos).addScaledVector(f,-34);camP.y+=9;camL.copy(pos).addScaledVector(f,60);camL.y-=6};
 const goto=(x,z,d,y,h)=>{yaw=h*Math.PI/180;pos.set(clamp(x-Math.sin(yaw)*d,A[0]+150,A[2]-150),0,clamp(z+Math.cos(yaw)*d,A[1]+150,A[3]-150));pos.y=Math.max(ground(pos.x,pos.z),0)+y;pitch=-.06;roll=0;spd=48;perch=0;print(pos.x,pos.z,1000);print(x,z,900);px0=pos.x;pz0=pos.z;placeCam()};
-const travel=async(s)=>{if(mode==='move')return;const back=mode;mode='move';$('veil').classList.add('on');$('veil').firstElementChild.textContent=s.n?`${s.n}へ`:'地図の場所へ';await new Promise(r=>setTimeout(r,calm?0:380));goto(s.x,s.z,s.d||0,s.y||150,s.h??yaw*180/Math.PI);
+let heading=null;const travel=async(s)=>{if(mode==='move')return;heading=s.n?s:null;const back=mode;mode='move';$('veil').classList.add('on');$('veil').firstElementChild.textContent=s.n?`${s.n}へ`:'地図の場所へ';await new Promise(r=>setTimeout(r,calm?0:380));goto(s.x,s.z,s.d||0,s.y||150,s.h??yaw*180/Math.PI);
  const t0=performance.now();while(stream()>0&&performance.now()-t0<12000)await new Promise(r=>setTimeout(r,80));pos.y=Math.max(pos.y,surf(pos.x,pos.z)+12);placeCam();mode=back==='title'?'title':'fly';$('veil').classList.remove('on')};
 const input=()=>{let x=(K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0),y=(K.ArrowUp||K.KeyW?1:0)-(K.ArrowDown||K.KeyS?1:0);if(stick.on){x+=stick.x;y+=stick.y}return [clamp(x,-1,1),clamp(y,-1,1),boost||K.ShiftLeft||K.ShiftRight]};
 let sx=0,sy=0;
@@ -219,7 +220,7 @@ const tune=ms=>{if(q.has('fix')||hold-->0)return;if(ms<20.5){prev=0;return}
 const tick=now=>{live=true;const dt=Math.min((now-last)/1000||.016,.05);const raw=now-last;last=now;if(!$('map').open&&!document.hidden){T+=dt;flap+=dt*(8.2+4*Math.max(pitch,0)*2);if(mode!=='move')step(dt);palStep(dt);if(U.wr.value<1e5){U.wr.value+=dt*(260+U.wr.value*2.2);if(U.wr.value>9000){U.wr.value=1e6;U.la.value=U.lb.value}}
   render();
   settle();if(raw<250&&mode!=='move'){ema+=(raw-ema)*.05;sum+=raw;if(++sn>=45){tune(sum/sn);sum=sn=0}}
-  if(now-lastT>400){lastT=now;stream();let b=null,bd=1e9;for(const s of SP){const d=Math.hypot(s.x-pos.x,s.z-pos.z);if(d<bd){bd=d;b=s}}const t=bd<500?`${b.w} ${b.n}`:`${b.n}から${(bd/1000).toFixed(1)}km`;if(t!==where)$('where').textContent=where=t}}
+  if(now-lastT>400){lastT=now;stream();let b=null,bd=1e9;for(const s of SP){const d=Math.hypot(s.x-pos.x,s.z-pos.z);if(d<bd){bd=d;b=s}}if(heading){const d=Math.hypot(heading.x-pos.x,heading.z-pos.z);if(d<120||d>560)heading=null;else{b=heading;bd=0}}const t=bd<500?`${b.w} ${b.n}`:`${b.n}から${(bd/1000).toFixed(1)}km`;if(t!==where)$('where').textContent=where=t}}
  requestAnimationFrame(tick)};
 addEventListener('resize',size);size();
 {const s=SP[0];goto(s.x,s.z,s.d,s.y,s.h)}

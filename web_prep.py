@@ -35,13 +35,16 @@ def lod1(x):
     return out
 if __name__=='__main__':
     from multiprocessing import get_context
-    J=[(k,l['f']) for k,L in P.man.items() if 'bldg_lod1' in k for l in L];C=collections.defaultdict(list);seen=set()
+    ONLY=len(sys.argv)>4   # 4つ目に何か書くと、中央区側の地面だけ作り直す
+    J=[] if ONLY else [(k,l['f']) for k,L in P.man.items() if 'bldg_lod1' in k for l in L];C=collections.defaultdict(list);seen=set()
     with get_context('fork').Pool(4) as p:
         for r in p.imap(lod1,J,4):
             for b in r:
                 key=(round(b[0][0],1),round(b[0][1],1),round(b[2],1))
                 if key in seen or b[2]>280:continue
                 seen.add(key);C[tuple(np.floor(b[0]/CELL).astype(int).tolist())].append(b)
+    A=[-6300,-5800,4800,8800];MB=[-3700,-450,-1380,2000]
+    def mid():mask(O+'/mid.jpg',meta['mid'],O+'/water_mid.png',MB,2,'mid.webp')
     idx=[];tot=0
     for (cx,cz),L in sorted(C.items()):
         nv=np.array([len(b[5]) for b in L],'<u2');nt=np.array([len(b[6]) for b in L],'<u2')
@@ -51,21 +54,21 @@ if __name__=='__main__':
              np.array([b[3] for b in L],'<u2')+np.array([b[4]*1000 for b in L],'<u2'),v[:,0],v[:,1],np.concatenate([b[6] for b in L]).astype('<u2'))
         idx.append([cx,cz,len(L)]);tot+=s
     print('棟数',sum(i[2] for i in idx),'緑一丁目',sum(b[4] for L in C.values() for b in L),'MB',tot/1e6)
-    # 橋と、とても高い建物はそのままの形で
-    G=[]
-    for i in json.load(open(O+'/index.json')):
-        k,n=i['name'],i['n']
-        if 'brid' not in k and 'bldg_lod2' not in k:continue
-        b=np.memmap(f'{O}/{k}.bin',np.uint8);p=b[:12*n].view('<f4').reshape(-1,3);h=b[16*n:28*n].view('<f4').reshape(-1,3)
-        s=np.ones(n,bool) if 'brid' in k else h[:,1]>280
-        if s.any():
-            q=p[s].copy();q[:,1]-=N;g=h[s].copy();g[:,0]-=N;g[:,2]%=1000
-            if 'brid' in k:g[:,1]=0
-            G.append(np.concatenate([q,g],1));print(k,s.sum()//3,q.min(0).round(),q.max(0).round())
-    G=np.concatenate(G).astype('<f4');G[:,:3]=np.round(G[:,:3],2);u,i=np.unique(G,axis=0,return_inverse=True)
-    print('橋ほか',len(i)//3,gz('m.gz',np.array([len(u),len(i)],'<u4'),u.T.astype('<f4'),i.astype('<u4').ravel()))
+    if not ONLY:
+        # 橋と、とても高い建物はそのままの形で
+        G=[]
+        for i in json.load(open(O+'/index.json')):
+            k,n=i['name'],i['n']
+            if 'brid' not in k and 'bldg_lod2' not in k:continue
+            b=np.memmap(f'{O}/{k}.bin',np.uint8);p=b[:12*n].view('<f4').reshape(-1,3);h=b[16*n:28*n].view('<f4').reshape(-1,3)
+            s=np.ones(n,bool) if 'brid' in k else h[:,1]>280
+            if s.any():
+                q=p[s].copy();q[:,1]-=N;g=h[s].copy();g[:,0]-=N;g[:,2]%=1000
+                if 'brid' in k:g[:,1]=0
+                G.append(np.concatenate([q,g],1));print(k,s.sum()//3,q.min(0).round(),q.max(0).round())
+        G=np.concatenate(G).astype('<f4');G[:,:3]=np.round(G[:,:3],2);u,i=np.unique(G,axis=0,return_inverse=True)
+        print('橋ほか',len(i)//3,gz('m.gz',np.array([len(u),len(i)],'<u4'),u.T.astype('<f4'),i.astype('<u4').ravel()))
     # 地面: R水 G緑 B明るさ
-    A=[-6300,-5800,4800,8800]
     def lin(a):a=a/255.;return np.where(a<.04045,a/12.92,((a+.055)/1.055)**2.4)
     def mask(src,ext,wat,box,m,fn):
         im=Image.open(src);sx=im.width/(ext[2]-ext[0]);sz=im.height/(ext[3]-ext[1]);cr=[(box[0]-ext[0])*sx,(box[1]-ext[1])*sz,(box[2]-ext[0])*sx,(box[3]-ext[1])*sz]
@@ -77,6 +80,8 @@ if __name__=='__main__':
         Image.fromarray((np.stack([wa,gn,lum**.6],-1)*255).astype('u1')).save(f'{W}/{fn}',quality=72,method=6)
         o=Image.open(f'{W}/{fn}');o.resize((o.width//2,o.height//2),Image.BOX).save(f'{W}/'+fn.replace('.','_s.'),quality=78,method=6);print(fn,S,os.path.getsize(f'{W}/{fn}')/1e6)
     im0=lambda s:Image.open(s).width
+    mid()
+    if ONLY:sys.exit()
     n=meta['near'];nb=[-1380,-1900,1460,1900]
     mask(O+'/near.jpg',n,O+'/water_near.png',nb,1,'near.webp');mask(O+'/far.jpg',meta['far'],O+'/water_far.png',A,4,'far.webp')
     # 標高 30m
@@ -85,4 +90,4 @@ if __name__=='__main__':
     ii=((gz_-e[1])/(e[3]-e[1])*d.shape[0]).astype(int);jj=((gx-e[0])/(e[2]-e[0])*d.shape[1]).astype(int)
     from numpy.lib.stride_tricks import sliding_window_view as sw
     k=np.pad(d,3,'edge');h=sw(k,(7,7))[ii][:,jj].mean((-1,-2));print('標高',h.shape,h.min(),h.max(),gz('h.gz',np.round(h*20).astype('<i2')))
-    json.dump(dict(cell=CELL,area=A,near=nb,step=st,hs=[len(gx),len(gz_)],chunks=idx),open(W+'/index.json','w'))
+    json.dump(dict(cell=CELL,area=A,near=nb,mid=MB,step=st,hs=[len(gx),len(gz_)],chunks=idx),open(W+'/index.json','w'))

@@ -17,6 +17,7 @@ def mos(l,z,e):
     A=loc(*ll(z,x0,y0));B=loc(*ll(z,x1,y1));print(l,z,im.size,A,B);return im,[*A,*B]
 meta={}
 n,meta['near']=mos('seamlessphoto',18,'jpg');n.save(O+'/near.jpg',quality=92)
+md,meta['mid']=mos('seamlessphoto',17,'jpg');md.save(O+'/mid.jpg',quality=92)
 w,meta['far']=mos('seamlessphoto',15,'jpg');w.save(O+'/far.jpg',quality=92)
 d,meta['dem']=mos('dem5a_png',15,'png');d=np.asarray(d).astype(int);v=d[...,0]*65536+d[...,1]*256+d[...,2]
 h=np.where(v<2**23,v,v-2**24)*.01;h[v==2**23]=np.nan
@@ -29,7 +30,7 @@ P,H=bs('13107_bldg_lod2');u=((P[:,0]-X0)/(X1-X0)*WW).astype(int);q=((P[:,2]-Z0)/
 df=H[:,0]-h[q,u];N=np.nanmedian(df);print('geoid N',N,np.nanpercentile(df,[5,25,75,95]))
 meta['N']=float(N)
 # water masks
-for nm,ex,sz in(('near',meta['near'],(n.width//2,n.height//2)),('far',meta['far'],(w.width,w.height))):
+for nm,ex,sz in(('near',meta['near'],(n.width//2,n.height//2)),('mid',meta['mid'],md.size),('far',meta['far'],(w.width,w.height))):
     m=Image.new('L',sz);dr=ImageDraw.Draw(m)
     for k in idx:
         if 'wtr' not in k:continue
