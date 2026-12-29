@@ -84,6 +84,14 @@ cd app && npm run fly                        # app/fly.js と app/chunk.js か�
 
 壁の写真は、遠くが `_s`（粗い）、近くが `_h`（長辺2048まで）。手を離している間は、まわり260mの中で通れる道筋を探して（`plan`）、地面から16mほどを進む。「ここを歩いて見る」は、その場所のGoogleストリートビューを開くだけで、画像は取り込まない。
 
+## 駅、バス停、交差点、ランドマーク
+
+`python3 -I places.py data docs/fly/d` で `places.json` を作る。街のデータがある6区（千代田、中央、港、台東、墨田、江東）のうち、範囲内のものだけ。
+
+- 駅: 国土交通省 [国土数値情報（鉄道 2024年）](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html)を加工（CC BY 4.0）
+- バス停: 国土交通省 [国土数値情報（バス停留所 2022年度）](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-P11-2022.html)を加工（CC BY 4.0）。上りと下りは1つにまとめた
+- 交差点とランドマーク: 手元の表から
+
 ## 場所ごとの動画
 
 `docs/tv` の動画は `film.js` で書き出し、`bgm.wav` をつけたもの。動画のページなら、iPhoneのAirPlayのアイコンでテレビに出せる。

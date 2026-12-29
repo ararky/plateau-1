@@ -25,8 +25,9 @@ h1{font:400 clamp(38px,7.4vw,92px)/1.08 "Dela Gothic One",sans-serif;color:var(-
 dialog{border:0;padding:16px;background:var(--paper);color:var(--ink);width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:rgba(29,26,36,.55)}
 dialog header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}h2{font:400 24px/1.2 "Dela Gothic One",sans-serif}
 .m{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}.w{position:relative;align-self:start;line-height:0;max-width:calc((100dvh - 140px)*.76);width:100%}#mc{width:100%;height:auto;cursor:crosshair;border:3px solid var(--ink)}#pins i{position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--ink);border:2px solid var(--paper);pointer-events:none}
+#q{width:100%;font:inherit;font-size:16px;padding:9px 12px;border:3px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text;-webkit-appearance:none}#kinds{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}#kinds button{white-space:nowrap;flex:none;padding:4px 10px;min-height:40px}
 #list{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}#list button{flex-direction:column;align-items:flex-start;line-height:1.25;padding:8px 12px;text-align:left}#list small{font-size:12px;color:#ffb81c}
-@media(max-width:640px){.m{grid-template-columns:1fr}.w{max-width:min(100%,46dvh);margin:auto}#tl button{padding:8px 7px}#title{justify-content:flex-end;padding-bottom:96px}}
+@media(max-width:640px){.m{grid-template-columns:minmax(0,1fr)}.w{max-width:min(100%,27dvh);margin:auto}#kinds{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}#tl button{padding:8px 7px}#title{justify-content:flex-end;padding-bottom:96px}}
 @media(max-height:480px){#title{gap:8px}h1{font-size:34px}#br{flex-direction:row}#say{top:62px}}
 @media(prefers-reduced-motion:reduce){#veil{transition:none}}
 </style></head><body>
@@ -35,8 +36,8 @@ dialog header{display:flex;justify-content:space-between;align-items:center;gap:
 <div class="p g" id="tl"><div><button id="dest">行き先</button><button id="snd" aria-pressed="true">音 入</button></div><div id="st" role="group" aria-label="描き方"><button data-s="4" aria-pressed="true">元の色</button><button data-s="1" aria-pressed="false">刷る</button><button data-s="2" aria-pressed="false">跳ねる</button><button data-s="3" aria-pressed="false">柄</button></div></div>
 <div id="say" role="status"></div><div id="where" class="g"></div><div id="lb" class="g"><a id="tv" class="b" hidden>テレビで見る</a><a id="sv" class="b" target="_blank" rel="noopener">ここを歩いて見る</a></div>
 <div class="p g" id="br"><button id="boost">急ぐ</button><button id="land">とまる</button></div>
-<div id="cr">3D都市モデル：国土交通省 <a href="https://www.mlit.go.jp/plateau/">PLATEAU</a>（2025年度）を加工　写真・標高：<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a></div>
+<div id="cr">3D都市モデル：国土交通省 <a href="https://www.mlit.go.jp/plateau/">PLATEAU</a>（2025年度）を加工　写真・標高：<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>　駅・バス停：<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html">国土数値情報（鉄道</a>・<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-P11-2022.html">バス停</a>）を加工</div>
 <div id="stick"><i></i></div><div id="veil"><span></span></div>
-<dialog id="map" aria-labelledby="mh"><header><h2 id="mh">どこへ行く？</h2><button id="close">閉じる</button></header><div class="m"><div class="w"><canvas id="mc" aria-label="地図。押した場所へ移動する"></canvas><div id="pins"></div></div><div><p style="margin-bottom:10px">地図を押すと、その場所へ行ける。色がついているのは、もう飛んだところ。</p><div id="list"></div></div></div></dialog>
+<dialog id="map" aria-labelledby="mh"><header><h2 id="mh">どこへ行く？</h2><button id="close">閉じる</button></header><div class="m"><div class="w"><canvas id="mc" aria-label="地図。押した場所へ移動する"></canvas><div id="pins"></div></div><div class="ls"><input id="q" type="search" placeholder="駅や場所の名前で探す" aria-label="駅や場所の名前で探す" autocomplete="off"><div id="kinds" role="group" aria-label="種類"></div><div id="list"></div></div></div></dialog>
 <script>addEventListener('error',e=>fail());addEventListener('unhandledrejection',e=>fail());function fail(){const l=document.getElementById('load');if(l&&!l.hidden)l.textContent='読み込めませんでした。ブラウザを新しくするか、別の端末で試してください。'}</script>
-<script type="module" src="fly.js?v=15"></script></body></html>
+<script type="module" src="fly.js?v=16"></script></body></html>
