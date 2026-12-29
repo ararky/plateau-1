@@ -92,6 +92,8 @@ cd app && npm run fly                        # app/fly.js と app/chunk.js か�
 - バス停: 国土交通省 [国土数値情報（バス停留所 2022年度）](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-P11-2022.html)を加工（CC BY 4.0）。上りと下りは1つにまとめた
 - 交差点とランドマーク: 手元の表から
 
+飛ぶページの「行き先」→「自分の表」で、手元のCSV（`店名`か`名称`、`緯度`、`経度`。あれば `ジャンル`、`最寄駅`、`URL`）を読み込むと、その場所にも看板が出る。表は端末の中（localStorage）だけに置き、どこへも送らない。
+
 ## 場所ごとの動画
 
 `docs/tv` の動画は `film.js` で書き出し、`bgm.wav` をつけたもの。動画のページなら、iPhoneのAirPlayのアイコンでテレビに出せる。
