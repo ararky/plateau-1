@@ -1,28 +1,27 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#20272f" media="(prefers-color-scheme:dark)">
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff">
 <title>下町ぶらり</title>
 <meta name="claude:search" content="墨田区緑一丁目から清澄白河まで、ユリカモメが街の上を飛ぶ72秒のアニメーションを再生するページ。3D都市モデルPLATEAUを版画風に描いた短編映像で、音楽つき。クリーム色の紙に青い影、朱とからし色の差し色。">
 <meta property="og:title" content="下町ぶらり"><meta property="og:description" content="ユリカモメが清澄通りの上を南へ飛ぶ72秒のアニメーション。"><meta property="og:type" content="video.other"><meta property="og:image" content="https://ararky.github.io/plateau-1/poster.jpg"><meta name="twitter:card" content="summary_large_image">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#faf9f6,#20272f);--ink:light-dark(#3d4752,#eef1f4);--sub:light-dark(#5c6773,#b3bdc7);--soft:light-dark(#eceff2,#333d48);--main:#c94a28}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--ink:#17181a;--sub:#55595f;--main:#1463d6}
 *{box-sizing:border-box;min-width:0;margin:0}
-body{background:var(--bg);color:var(--ink);font:500 15px/1.7 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;text-align:center}
-.page{max-width:min(960px,calc(72vh*16/9 + 24px));margin:auto;padding:12px 12px 40px}
-video{display:block;width:100%;aspect-ratio:16/9;border-radius:20px;background:#dfe5ea;object-fit:contain}
-h1{font-size:30px;line-height:1.3;font-weight:700;letter-spacing:.04em;margin:20px 0 4px}
-p{color:var(--sub);text-wrap:balance}a{color:inherit}
-.v{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px auto;max-width:480px}
-.v button,.go{font:inherit;font-weight:700;min-height:48px;padding:8px 6px;border:0;border-radius:14px;background:var(--soft);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}.v button[aria-pressed=true]{background:var(--main);color:#fff}
-.go{display:flex;align-items:center;justify-content:center;max-width:480px;margin:auto;min-height:54px;text-decoration:none}
-button:focus-visible,a:focus-visible{outline:3px solid var(--main);outline-offset:2px}
-.cr{margin-top:28px;font-size:12px;line-height:1.7}
-</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap"></head><body><div class="page">
+body{background:#fff;color:var(--ink);font:400 15px/1.7 "LINE Seed JP","Hiragino Sans",sans-serif;text-align:center;-webkit-tap-highlight-color:transparent}
+.page{max-width:min(960px,calc(72vh*16/9 + 20px));margin:auto;padding:10px 10px 48px}
+video{display:block;width:100%;aspect-ratio:16/9;border-radius:28px;background:#dfe5ea;object-fit:contain}
+h1{font-size:clamp(36px,10vw,56px);line-height:1.2;font-weight:700;letter-spacing:-.01em;margin:24px 0 6px}
+p{color:var(--sub);text-wrap:balance}a{color:var(--main)}
+.go{display:flex;align-items:center;justify-content:center;width:min(400px,100%);margin:20px auto 32px;min-height:58px;border-radius:999px;background:var(--main);color:#fff;font-size:18px;font-weight:700;text-decoration:none}
+.v{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px}
+.v button{font:inherit;font-size:14px;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}.v img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:22px;margin-bottom:6px;outline:3px solid transparent;outline-offset:2px}.v button[aria-pressed=true]{color:var(--main);font-weight:700}.v button[aria-pressed=true] img{outline-color:var(--main)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--main);outline-offset:3px;border-radius:22px}
+.cr{margin-top:36px;font-size:12px}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700&display=swap"></head><body><div class="page">
 <video src="movie.mp4" poster="poster.jpg" controls playsinline preload="metadata" aria-label="下町ぶらり、72秒のアニメーション"></video>
 <main><h1>下町ぶらり</h1>
 <p id="t">ユリカモメが、両国の先から清澄白河まで飛ぶ72秒。音が出ます。</p>
-<div class="v" role="group" aria-label="動画の場所"><button data-v="" aria-pressed="true">版画の下町</button><button data-v="shinkawa" aria-pressed="false">新川</button><button data-v="eitaibashi" aria-pressed="false">永代橋</button><button data-v="kayabacho" aria-pressed="false">茅場町</button><button data-v="nihonbashi" aria-pressed="false">日本橋</button><button data-v="hatchobori" aria-pressed="false">八丁堀</button><button data-v="yaesu" aria-pressed="false">八重洲</button><button data-v="marunouchi" aria-pressed="false">丸の内</button><button data-v="asakusa" aria-pressed="false">浅草寺</button></div>
 <a class="go" href="fly/">自分で飛ぶ</a>
+<div class="v" role="group" aria-label="動画の場所"><button data-v="" aria-pressed="true"><img alt="" width="360" height="203" src="tv/t/poster.jpg">版画の下町</button><button data-v="shinkawa" aria-pressed="false"><img alt="" width="360" height="203" src="tv/t/shinkawa.jpg">新川</button><button data-v="eitaibashi" aria-pressed="false"><img alt="" width="360" height="203" src="tv/t/eitaibashi.jpg">永代橋</button><button data-v="kayabacho" aria-pressed="false"><img alt="" width="360" height="203" src="tv/t/kayabacho.jpg">茅場町</button><button data-v="nihonbashi" aria-pressed="false"><img alt="" width="360" height="203" src="tv/t/nihonbashi.jpg">日本橋</button><button data-v="hatchobori" aria-pressed="false"><img alt="" width="360" height="203" src="tv/t/hatchobori.jpg">八丁堀</button><button data-v="yaesu" aria-pressed="false"><img alt="" width="360" height="203" src="tv/t/yaesu.jpg">八重洲</button><button data-v="marunouchi" aria-pressed="false"><img alt="" width="360" height="203" src="tv/t/marunouchi.jpg">丸の内</button><button data-v="asakusa" aria-pressed="false"><img alt="" width="360" height="203" src="tv/t/asakusa.jpg">浅草寺</button></div>
 <p class="cr">3D都市モデル：国土交通省 <a href="https://www.mlit.go.jp/plateau/">PLATEAU</a>（2025年度）を加工<br>航空写真・標高：国土地理院 <a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a> を加工<br>「版画の下町」の建物の色と動き、太陽、電車は演出です。</p></main></div><script>
 const v=document.querySelector('video'),t=document.getElementById('t'),t0=t.textContent,B=[...document.querySelectorAll('.v button')];
 const pick=(k,go)=>{const b=B.find(b=>b.dataset.v===k);if(!b)return;B.forEach(x=>x.setAttribute('aria-pressed',x===b));v.poster=k?`tv/${k}.jpg?2`:'poster.jpg';v.src=k?`tv/${k}.mp4?2`:'movie.mp4';t.textContent=k?`${b.textContent}を、ビルの4〜5階くらいの高さで、自転車くらいの速さで72秒。音が出ます。`:t0;history.replaceState(null,'',k?'?v='+k:location.pathname);if(go){v.play().catch(()=>{});v.scrollIntoView({block:'start'})}};
