@@ -19,7 +19,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset
 #title{position:fixed;left:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;padding:24px clamp(20px,6vw,88px);pointer-events:none}#title>*{pointer-events:auto}
 h1{font:400 clamp(38px,7.4vw,92px)/1.08 "Dela Gothic One",sans-serif;color:var(--paper);background:var(--ink);padding:.12em .28em .18em;box-shadow:9px 9px 0 var(--sun);transform:rotate(-1.5deg)}
 #title p{background:var(--paper);padding:6px 12px;max-width:30em}#title .r{display:flex;gap:10px;flex-wrap:wrap}#go{font:400 24px/1 "Dela Gothic One",sans-serif;background:var(--sun);color:var(--ink);padding:16px 34px;min-height:60px}
-.fly #title,body:not(.fly) .g{display:none}
+.fly #title,body:not(.fly) .g{display:none!important}
 #stick{position:fixed;width:96px;height:96px;margin:-48px;border:4px solid var(--paper);outline:3px solid var(--ink);border-radius:50%;display:none;pointer-events:none}#stick.on{display:grid;place-items:center}#stick i{width:36px;height:36px;border-radius:50%;background:var(--sun);border:3px solid var(--ink)}
 #veil{position:fixed;inset:0;background:var(--paper);display:grid;place-items:center;font:400 clamp(26px,6vw,56px)/1.2 "Dela Gothic One",sans-serif;clip-path:circle(0 at 50% 60%);transition:clip-path .36s ease-in;pointer-events:none}#veil.on{clip-path:circle(150% at 50% 60%);pointer-events:auto}
 dialog{border:0;padding:16px;background:var(--paper);color:var(--ink);width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:rgba(29,26,36,.55)}
