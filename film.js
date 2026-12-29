@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),{spawn}=require('child_process');
 (async()=>{const [,,name,out,sec=72]=process.argv,W=+process.env.W||1280,H=W*9/16,FPS=24,N=Math.round(sec*FPS),step=+process.env.EVERY||1;
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:W,height:H}});
 await p.goto(`http://localhost:${process.env.P||8400}/fly/?fix&rec`);await p.waitForFunction('window.fly&&fly.frame',null,{timeout:60000});
-await p.addStyleTag({content:'#title,.g,#say,#cr,#stick,#veil{display:none!important}'});await p.evaluate(()=>document.fonts.ready);
+await p.addStyleTag({content:'#title,.g,#say,#cr,#stick,#veil{display:none!important}'});await p.evaluate(async()=>{await fly.placesReady;await document.fonts.load('700 40px "LINE Seed JP"',fly.PL().map(s=>s.n).join(''))});if(!await p.evaluate(()=>document.fonts.check('700 40px "LINE Seed JP"','駅')))throw Error('書体がない');
 await p.evaluate(async n=>{document.body.classList.add('fly');await fly.travel(fly.SP.find(s=>s.n===n))},name);if(process.env.TURN)await p.evaluate(()=>document.getElementById('go').click()); // 指定がなければ表題画面と同じ自動の曲がり方
 const ff=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate',String(FPS/step),'-c:v','mjpeg','-i','-','-c:v','libx264','-preset','medium','-crf','22','-maxrate','4500k','-bufsize','9000k','-pix_fmt','yuv420p','-movflags','+faststart',out],{stdio:['pipe','inherit','inherit']});
 const t0=Date.now();for(let i=0;i<N;i++){const t=i/FPS;const shot=i%step===0;
