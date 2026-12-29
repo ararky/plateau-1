@@ -112,7 +112,7 @@ PF+`varying vec3 vb;void main(){vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));if(do
 }`,{side:THREE.DoubleSide});
 const skP=mat('varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}','varying vec3 d;void main(){float h=max(normalize(d).y,0.);gl_FragColor=vec4(mix(vec3(.71,.80,.86),vec3(.13,.34,.66),1.-exp(-h*3.2)),1.);\n#include <colorspace_fragment>\n}',{side:THREE.BackSide,depthWrite:false});
 const tv='attribute vec2 st;uniform vec4 ut;varying vec3 wp;varying vec2 v;void main(){vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;v=ut.xy+st*ut.zw;gl_Position=projectionMatrix*viewMatrix*w;}',tg=PF+'uniform sampler2D map;varying vec2 v;void main(){gl_FragColor=air(texture2D(map,v).rgb);\n#include <colorspace_fragment>\n}';
-const BUD=phone?[22,7,1.5][safe]:90,PD=phone?700:1700;let pb=0;
+const BUD=phone?[22,7,1.5][safe]:q.has('rec')?220:90,PD=phone?700:1700;let pb=0;
 const pic=async(n,hf)=>{const r=await fetch(`d/p/${n}${hf<0?'_h':hf?'_s':''}.webp`);if(!r.ok)throw Error('p/'+n);const m=await createImageBitmap(await r.blob()),t=new THREE.Texture(m);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=phone?2:8;t.needsUpdate=true;R.initTexture(t);m.close();return t};
 const untile=n=>{const e=tiles.get(n);tiles.delete(n);tl[n]=0;tt.needsUpdate=true;if(e.o){S.remove(e.o);e.o.geometry.dispose();e.o.material.uniforms.map.value.dispose();e.o.material.dispose()}};
 const getTile=async(n,hf)=>{const e=tiles.get(n)||{};tiles.set(n,e);const nw=!e.o;e.hf=hf;pb++;try{const [t,b]=await Promise.all([pic(n,hf),nw?gz(`p/${n}.gz`):0]);if(tiles.get(n)!==e||!photo){t.dispose();return}
@@ -123,7 +123,7 @@ const getTile=async(n,hf)=>{const e=tiles.get(n)||{};tiles.set(n,e);const nw=!e.
  const m=new THREE.ShaderMaterial({uniforms:{...U,map:{value:t},ut:{value:new THREE.Vector4(f[6],f[7],f[8],f[9])}},vertexShader:tv,fragmentShader:tg,side:THREE.DoubleSide,toneMapped:false}),k=1/65535;
  e.o=new THREE.Mesh(g,m);e.o.position.set(f[0],f[1],f[2]);e.o.scale.set(f[3]*k,f[4]*k,f[5]*k);e.o.updateMatrix();e.o.matrixAutoUpdate=false;const cs=new THREE.Vector3(f[0]+f[3]/2,f[1]+f[4]/2,f[2]+f[5]/2),cr=Math.hypot(f[3],f[4],f[5])/2;e.o.frustumCulled=false;e.o.onBeforeRender=()=>{};e.sp=new THREE.Sphere(cs,cr);S.add(e.o);tl[n]=255;tt.needsUpdate=true}catch(x){if(tiles.get(n)===e&&!e.o)setTimeout(()=>tiles.get(n)===e&&tiles.delete(n),4000)}finally{pb--;if(live)walls()}};
 // 近い順に、使ってよいメモリの分だけ壁の写真を読む。足りない分だけ数を返す
-const LV=d=>phone?(safe?(d<20?0:1):d<20?-1:d<130?0:1):d<60?-1:d<500?0:1;
+const LV=d=>phone?(safe?(d<20?0:1):d<20?-1:d<130?0:1):d<(q.has('rec')?220:60)?-1:d<(q.has('rec')?800:500)?0:1;
 const walls=()=>{if(!photo||!PI||!BUD)return 0;const fx=Math.sin(yaw)*50,fz=-Math.cos(yaw)*50,L=PI.map((t,i)=>[Math.max(0,Math.hypot(t[0]-pos.x-fx,t[1]-pos.z-fz)-t[2]),i+1,t[3],t[6],Math.hypot(t[0]-pos.x-fx,t[1]-pos.z-fz)]).filter(a=>a[0]<PD).sort((a,b)=>a[0]-b[0]||a[4]-b[4]),want=new Map(),mpx=(m,h,v)=>v<0?h:m/4**v;let mp=0;
  for(const [d,n,m] of L){const c=m/4;if(mp+c>BUD*(d>0?.4:.6))break;mp+=c;want.set(n,[1,d])}
  // 細かくするのは、目の前にあるものから
@@ -182,7 +182,7 @@ const size=()=>{const w=innerWidth,h=innerHeight;dpr=Math.min(devicePixelRatio||
 
 // ---- 行き先（名前・区・経度・緯度・手前に出る距離・高さ・向き(度,北0東90)・看板の高さ）
 const KX=90516.6,KZ=110956.6;
-const SP=[['永代橋','隅田川',-990,1298,420,80,248],['両国国技館','墨田区',139.7933,35.6969,420,110,20],['東京スカイツリー','墨田区',139.8107,35.7101,900,260,20],['緑一丁目','墨田区',45,-660,330,120,172],['錦糸町駅','墨田区',139.8140,35.6967,450,120,80],['浅草寺','台東区',139.7967,35.7148,420,110,0],['森下駅','江東区',-25,8,380,60,177],['清澄白河駅','江東区',25,655,380,70,175],['清澄庭園','江東区',-70,860,330,110,190],['門前仲町駅','江東区',139.7959,35.6719,380,90,180],['新川','中央区',-1462,1287,380,80,262],['茅場町','中央区',-1753,1000,380,90,290],['八丁堀','中央区',-2003,1384,400,90,240],['日本橋','中央区',-2182,433,380,95,310],['八重洲','中央区',-2560,850,380,120,262],['丸の内','千代田区',-3120,750,430,170,275],['木場公園','江東区',139.8080,35.6750,450,130,180],['豊洲駅','江東区',139.7961,35.6550,600,150,200],['東京駅','千代田区',139.7671,35.6812,520,140,265],['銀座四丁目','中央区',139.7650,35.6717,420,110,220]]
+const SP=[['永代橋','隅田川',-990,1298,420,80,248],['両国国技館','墨田区',139.7933,35.6969,420,110,20],['東京スカイツリー','墨田区',139.8107,35.7101,900,260,20],['緑一丁目','墨田区',45,-660,330,120,172],['錦糸町駅','墨田区',139.8140,35.6967,450,120,80],['浅草寺','台東区',139.7967,35.7148,420,110,0],['森下駅','江東区',-25,8,380,60,177],['清澄白河駅','江東区',25,655,380,70,175],['清澄庭園','江東区',-70,860,330,110,190],['門前仲町駅','江東区',139.7959,35.6719,380,90,180],['新川','中央区',-1462,1287,380,80,262],['茅場町','中央区',-1753,1000,380,90,290],['八丁堀','中央区',-2003,1384,400,90,240],['日本橋','中央区',-2182,433,380,95,310],['八重洲','中央区',-2560,850,380,120,205],['丸の内','千代田区',-3250,900,422,170,20],['木場公園','江東区',139.8080,35.6750,450,130,180],['豊洲駅','江東区',139.7961,35.6550,600,150,200],['東京駅','千代田区',139.7671,35.6812,520,140,265],['銀座四丁目','中央区',139.7650,35.6717,420,110,220]]
 .map(([n,w,x,z,d,y,h,f])=>{if(x>100){const lo=x,la=z;x=(lo-139.7985)*KX;z=-(la-35.6880)*KZ}const k=/スカイ|東京駅|豊洲/.test(n)?.8:.45;return {n,w,x,z,d:d*k,y:k>.5?y*k:16,h}});
 // 出発地: 永代橋を川上から見る
 const START={x:-990,z:1298,d:230,y:30,h:200};
@@ -192,16 +192,25 @@ const pos=new THREE.Vector3(),vel=new THREE.Vector3();let yaw=0,pitch=0,roll=0,s
 const camP=new THREE.Vector3(),camL=new THREE.Vector3(),K={},stick={on:false,x:0,y:0,X:0,Y:0};let boost=false;
 const fwd=()=>new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
 const placeCam=()=>{const f=fwd();camP.copy(pos).addScaledVector(f,-15);camP.y+=4.6;camL.copy(pos).addScaledVector(f,60);camL.y-=6};
-const goto=(x,z,d,y,h)=>{yaw=h*Math.PI/180;pos.set(clamp(x-Math.sin(yaw)*d,A[0]+150,A[2]-150),0,clamp(z+Math.cos(yaw)*d,A[1]+150,A[3]-150));pos.y=Math.max(ground(pos.x,pos.z),0)+y;pitch=-.06;roll=0;spd=6;perch=0;print(pos.x,pos.z,1000);print(x,z,900);px0=pos.x;pz0=pos.z;placeCam()};
+const goto=(x,z,d,y,h)=>{yaw=h*Math.PI/180;pos.set(clamp(x-Math.sin(yaw)*d,A[0]+150,A[2]-150),0,clamp(z+Math.cos(yaw)*d,A[1]+150,A[3]-150));pos.y=Math.max(ground(pos.x,pos.z),0)+y;pitch=-.06;roll=0;spd=6;perch=0;way=null;aim=aimT=0;print(pos.x,pos.z,1000);print(x,z,900);px0=pos.x;pz0=pos.z;placeCam()};
 let heading=null;const travel=async(s)=>{if(mode==='move')return;heading=s.n?s:null;const back=mode;mode='move';$('veil').classList.add('on');$('veil').firstElementChild.textContent=s.n?`${s.n}へ`:'地図の場所へ';await new Promise(r=>setTimeout(r,calm?0:380));goto(s.x,s.z,s.d||0,s.y||16,s.h??yaw*180/Math.PI);
  const t0=performance.now();while(stream()>0&&performance.now()-t0<12000)await new Promise(r=>setTimeout(r,80));cruise=s.y||16;if(cruise<30)settleAt(s);else pos.y=Math.max(pos.y,surf(pos.x,pos.z)+12);if(photo)for(let i=0;i<40&&walls()>0;i++)await new Promise(r=>setTimeout(r,80));placeCam();mode=back==='title'?'title':'fly';$('veil').classList.remove('on')};
 const input=()=>{let x=(K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0),y=(K.ArrowUp||K.KeyW?1:0)-(K.ArrowDown||K.KeyS?1:0);if(stick.on){x+=stick.x;y+=stick.y}return [clamp(x,-1,1),clamp(y,-1,1),boost||K.ShiftLeft||K.ShiftRight]};
-let sx=0,sy=0,cruise=16,d0=90,aim=0,aimT=0,idle=0;
+let sx=0,sy=0,cruise=16,d0=90,aim=0,aimT=0,way=null,wi=0,idle=0;
 // 前方のすいている向きを探す。戻り値は曲がる角度と、その先で何mすいているか
 const open=(x,z,h,y,wide,len)=>{let best=-1e9,o=[0,0];for(let k=-wide;k<=wide;k++){const a=k*.12,sn=Math.sin(h+a),cs=-Math.cos(h+a);let d=6;for(;d<len;d+=6)if(surf(x+sn*d,z+cs*d)>y-2.5||surf(x+sn*d+cs*3,z+cs*d-sn*3)>y-2.5||surf(x+sn*d-cs*3,z+cs*d+sn*3)>y-2.5)break;const v=d-Math.abs(a)*26;if(v>best){best=v;o=[a,d]}}return o};
+// 高さyで通れる道筋を、まわり260mの中から探す（6m格子）。壁から離れたところを選び、だだっ広い所は避ける
+const PN=87,PG=6,plan=y=>{const N=PN,h=N>>1,B=new Uint8Array(N*N),D=new Float32Array(N*N),X=i=>pos.x+(i%N-h)*PG,Z=i=>pos.z+((i/N|0)-h)*PG;for(let i=0;i<N*N;i++){const x=X(i),z=Z(i);B[i]=surf(x,z)>y-4||x<A[0]+260||x>A[2]-260||z<A[1]+260||z>A[3]-260?1:0;D[i]=B[i]?0:99}
+ for(let p=0;p<2;p++)for(let k=0;k<N*N;k++){const i=p?N*N-1-k:k,x=i%N,z=i/N|0,g=p?1:-1;for(const [a,b,c] of [[g,0,1],[0,g,1],[g,g,1.41],[-g,g,1.41]]){const u=x+a,v=z+b;if(u>=0&&v>=0&&u<N&&v<N)D[i]=Math.min(D[i],D[v*N+u]+c)}}
+ const C=new Float64Array(N*N).fill(1e9),V=new Uint8Array(N*N),L=new Float32Array(N*N),F=new Int32Array(N*N).fill(-1),Q=[],s=h*N+h,sn=Math.sin(yaw),cs=-Math.cos(yaw);C[s]=0;
+ const up=(c,i)=>{let k=Q.length;Q.push([c,i]);while(k){const p=(k-1)>>1;if(Q[p][0]<=Q[k][0])break;[Q[p],Q[k]]=[Q[k],Q[p]];k=p}},dn=()=>{const t=Q[0],e=Q.pop();if(Q.length){Q[0]=e;let k=0;for(;;){let m=k,l=2*k+1;if(l<Q.length&&Q[l][0]<Q[m][0])m=l;if(l+1<Q.length&&Q[l+1][0]<Q[m][0])m=l+1;if(m===k)break;[Q[m],Q[k]]=[Q[k],Q[m]];k=m}}return t};
+ up(0,s);let best=-1e9,b=-1;while(Q.length){const [c,i]=dn();if(V[i])continue;V[i]=1;const x=i%N,z=i/N|0,ex=(x-h)*PG,ez=(z-h)*PG,r=Math.hypot(ex,ez),v=r*.7+(ex*sn+ez*cs)*.3-L[i]*.2-(c-L[i])*.06;if(v>best&&(D[i]>1.9||i===s)){best=v;b=i}
+  for(let q=-1;q<=1;q++)for(let p=-1;p<=1;p++){const u=x+p,w=z+q,j=w*N+u;if(!p&&!q||u<0||w<0||u>=N||w>=N||B[j])continue;const l=Math.hypot(p,q)*PG,d=D[j],beh=r<30?Math.max(0,-(p*sn+q*cs))*2.5:0,n=c+l*(1+(d<1.9?8:d<2.9?2:0)+(d>7?.5:0)+beh);if(n<C[j]){C[j]=n;L[j]=L[i]+l;F[j]=i;up(n,j)}}}
+ if(b<0||L[b]<40)return null;const P=[],free=(x,z)=>{for(const [a,b] of [[0,0],[5,0],[-5,0],[0,5],[0,-5]])if(surf(x+a,z+b)>y-4)return false;return true};for(let i=b;i>=0;i=F[i])P.push([X(i),Z(i)]);P.reverse();for(let k=0;k<4;k++)for(let i=1;i<P.length-1;i++){const u=(P[i-1][0]+P[i][0]*2+P[i+1][0])/4,v=(P[i-1][1]+P[i][1]*2+P[i+1][1])/4;if(free(u,v))P[i]=[u,v]}return P};
 // 着く場所: 近くの、いちばん先まで見通せる通りの上
 const settleAt=s=>{let best=-1e9,b=null;const g=Math.max(ground(pos.x,pos.z),0)+cruise;for(let j=-9;j<=9;j++)for(let i=-9;i<=9;i++){const x=pos.x+i*8,z=pos.z+j*8;if(surf(x,z)>g-6)continue;const h=s.n?Math.atan2(s.x-x,-(s.z-z)):yaw,[a,d]=open(x,z,h,g,5,150),v=d-Math.abs(a)*40-Math.hypot(i,j)*3;if(v>best){best=v;b=[x,z,h+a]}}if(b){pos.x=b[0];pos.z=b[1];yaw=b[2]}pos.y=Math.max(Math.max(ground(pos.x,pos.z),0)+cruise,surf(pos.x,pos.z)+5);print(pos.x,pos.z,900)};
-const follow=dt=>{const g=fwd(),t=pos.clone().addScaledVector(g,-(14.5+spd*.12));t.y+=4.5;const k=1-Math.exp(-dt*5.5);camP.lerp(t,k);const cy=surf(camP.x,camP.z)+3;if(camP.y<cy)camP.y+=(cy-camP.y)*Math.min(1,dt*10);camL.lerp(pos.clone().addScaledVector(g,60).add(new THREE.Vector3(0,-4,0)),1-Math.exp(-dt*7));};
+const follow=dt=>{const g=fwd(),full=14.5+spd*.12;let D=5;while(D<full&&surf(pos.x-g.x*(D+2),pos.z-g.z*(D+2))<pos.y+2.5)D+=.5; // うしろにビルがあれば、カメラを寄せる
+ const t=pos.clone().addScaledVector(g,-Math.min(D,full));t.y+=4.5;const k=1-Math.exp(-dt*5.5);camP.lerp(t,k);const cy=surf(camP.x,camP.z)+3;if(camP.y<cy)camP.y+=(cy-camP.y)*Math.min(1,dt*10);camL.lerp(pos.clone().addScaledVector(g,60).add(new THREE.Vector3(0,-4,0)),1-Math.exp(-dt*7));};
 const step=dt=>{let [ix,iy,bo]=input();if(mode==='title'){ix=.04*Math.sin(T*.25);iy=0;bo=false}
  sx+=(ix-sx)*Math.min(1,dt*4);sy+=(iy-sy)*Math.min(1,dt*4);
  if(perch===2){orb+=dt*.12+sx*dt*1.2;const r=21,a=yaw+orb;const t=new THREE.Vector3(pos.x-Math.sin(a)*r,pos.y+6.5+sy*8,pos.z+Math.cos(a)*r);t.y=Math.max(t.y,surf(t.x,t.z)+4);const k=1-Math.exp(-dt*2.5);camP.lerp(t,k);camL.lerp(pos.clone().setY(pos.y+5.5),k);const s=surf(pos.x,pos.z);pos.y+=(s+1.5-pos.y)*Math.min(1,dt*12);return}
@@ -211,12 +220,16 @@ const step=dt=>{let [ix,iy,bo]=input();if(mode==='title'){ix=.04*Math.sin(T*.25)
   const x=mix(ro.a.x,ro.x,e),z=mix(ro.a.z,ro.z,e);pos.set(x,Math.max(mix(ro.a.y,ty,u*u*(3-2*u))+Math.sin(u*Math.PI)*4,surf(x,z)+1.5),z);roll*=1-Math.min(1,dt*3);pitch+=(-.18-pitch)*Math.min(1,dt*3);spd=mix(8,4,u);
   if(u>=1){perch=2;orb=.9;pos.y=ty;roll=pitch=0;say('ひとやすみ。もう一度押すと飛び立つ')}follow(dt);return}
  const g0=Math.max(ground(pos.x,pos.z),0);if(Math.abs(iy)>.12){cruise=clamp(pos.y-g0,8,1000);idle=0}else idle+=dt;
- if(Math.abs(ix)>.05&&mode!=='title'){aim=0;aimT=1.2}else if((aimT-=dt)<0&&pos.y-g0<60){const [a,d]=open(pos.x,pos.z,yaw,Math.max(pos.y,g0+cruise),d0<50?8:4,90);d0=d;aim=clamp(a*1.3,-1,1);aimT=.25}
+ if(Math.abs(ix)>.05&&mode!=='title'){aim=0;way=null;aimT=1.2}else if((aimT-=dt)<0&&cruise<60&&pos.y-g0<90){const y=g0+cruise;aimT=.1;
+  const near=()=>{let m=1e9;for(let i=wi;i<Math.min(way.length,wi+8);i++){const d=Math.hypot(way[i][0]-pos.x,way[i][1]-pos.z);if(d<m){m=d;wi=i}}return m};
+  let ok=way&&near()<16&&way.length-wi>16;if(ok)for(let i=wi;i<wi+10;i++)if(surf(way[i][0],way[i][1])>y-2.5){ok=false;break}
+  if(!ok){way=plan(y);wi=0;if(!way){const [a]=open(pos.x,pos.z,yaw,y,14,130);aim=clamp(a*1.3,-1,1);aimT=.4}}
+  if(way){let i=wi,L=10+spd*.6;while(i<way.length-1&&Math.hypot(way[i][0]-pos.x,way[i][1]-pos.z)<L)i++;const w=Math.atan2(way[i][0]-pos.x,-(way[i][1]-pos.z))-yaw;aim=clamp(Math.atan2(Math.sin(w),Math.cos(w))*2,-1,1)}}else if(cruise>=60){aim=0;way=null}
  if(aim&&(mode==='title'||Math.abs(ix)<=.05))sx+=(aim-sx)*Math.min(1,dt*2.5);
  yaw+=sx*dt*.62;roll+=(-sx*.42-roll)*Math.min(1,dt*3.5);
- pitch+=(sy*.62-pitch)*Math.min(1,dt*2.6);spd+=((bo?20:6)-pitch*2-spd)*Math.min(1,dt*1.8);
+ pitch+=(sy*.62-pitch)*Math.min(1,dt*2.6);spd+=((bo?20:6)*(way&&aim?1-Math.min(Math.abs(aim),1)*(bo?.65:.4):1)-pitch*2-spd)*Math.min(1,dt*1.8);
  const f=fwd();pos.addScaledVector(f,spd*dt);pos.y+=f.y*7*dt;if(idle>.8){const e=g0+cruise-pos.y;pos.y+=clamp(e,-3,3)*dt*(e<0?.8:.5)}pos.x=clamp(pos.x,A[0]+60,A[2]-60);pos.z=clamp(pos.z,A[1]+60,A[3]-60);
- const s0=surf(pos.x,pos.z);{let need=s0+5;for(let a=8;a<150;a+=6)need=Math.max(need,surf(pos.x+f.x*a,pos.z+f.z*a)+5-Math.max(a-14,0)*.8);const lift=need-pos.y;if(lift>0){pos.y+=lift*Math.min(1,dt*(4+spd*.08));if(pos.y<s0+3)pos.y+=(s0+3-pos.y)*Math.min(1,dt*14);pitch=Math.max(pitch,Math.min(.25,lift*.02))}
+ const s0=surf(pos.x,pos.z);{let need=s0+5;/* 道筋をたどっているときは、真正面ではなく道筋の先の高さを見る */const w=way&&cruise<60&&(mode==='title'||Math.abs(ix)<=.05);for(let a=8;a<(w?9:150);a+=6)need=Math.max(need,surf(pos.x+f.x*a,pos.z+f.z*a)+5-Math.max(a-14,0)*.8);if(w)for(let i=wi+2;i<Math.min(way.length,wi+22);i++)need=Math.max(need,surf(way[i][0],way[i][1])+5-Math.max((i-wi)*6-14,0)*.8);const lift=need-pos.y;if(lift>0){pos.y+=lift*Math.min(1,dt*(4+spd*.08));if(pos.y<s0+3)pos.y+=(s0+3-pos.y)*Math.min(1,dt*14);pitch=Math.max(pitch,Math.min(.25,lift*.02))}
   if(pos.y>1100)pos.y+=(1100-pos.y)*Math.min(1,dt*2)}
  follow(dt);
  if(Math.hypot(pos.x-px0,pos.z-pz0)>45){px0=pos.x;pz0=pos.z;print(pos.x,pos.z,clamp(420+pos.y*.9,420,900))}};
@@ -307,7 +320,7 @@ let gone=false;cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(
 note=()=>`${photo?'元の色':['','刷る','跳ねる','柄'][style]} ${where} 距離${far|0} 画質${qual.toFixed(2)} 街${chunks.size} 壁${tiles.size} ${ema.toFixed(0)}ms`;mark('表題');
 where3=()=>mode==='fly'?{t:Date.now(),x:pos.x,z:pos.z,y:Math.max(12,pos.y-Math.max(ground(pos.x,pos.z),0)),h:yaw*180/Math.PI,s:style}:null;
 if(back){start(true);addEventListener('pointerup',()=>audio(),{once:true,capture:true})}
-window.fly={open,tall,cr:()=>cruise,snd:()=>ac?.state+(src?' 再生中':''),tiles,walls,PI:()=>PI,safe,draw,tune,gb,rt,land,U,chunks,print,pal,pos,goto,step,render,setStyle,travel,SP,surf,stream,R,set:(o)=>{if('yaw'in o)yaw=o.yaw;if('T'in o)T=o.T},get:()=>({y:pos.y,yaw,pitch,roll,spd,perch,mode,ema,qual,far,ready:ready.length,s:surf(pos.x,pos.z),n:chunks.size,tri:R.info.render.triangles,cy:camP.y,cs:surf(camP.x,camP.z)}),K};
+window.fly={plan,open,tall,cr:()=>cruise,snd:()=>ac?.state+(src?' 再生中':''),tiles,walls,PI:()=>PI,safe,draw,tune,gb,rt,land,U,chunks,print,pal,pos,goto,step,render,setStyle,travel,SP,surf,stream,R,set:(o)=>{if('yaw'in o)yaw=o.yaw;if('T'in o)T=o.T},get:()=>({x:pos.x,z:pos.z,y:pos.y,yaw,pitch,roll,spd,perch,mode,ema,qual,far,ready:ready.length,s:surf(pos.x,pos.z),n:chunks.size,tri:R.info.render.triangles,cy:camP.y,cs:surf(camP.x,camP.z)}),K};
 // ?rec: 動画に書き出すとき用。時計を使わず1コマずつ進める（film.js）
 if(q.has('rec')){live=true;let n=0;fly.frame=async(dt,x,y,show=true)=>{if(x!==undefined)Object.assign(stick,{on:true,x,y});T+=dt;flap+=dt*(8.2+4*Math.max(pitch,0)*2);step(dt);if(n++%15===0)for(const t0=performance.now();(stream()>0||pb||busy)&&performance.now()-t0<20000;){settle();await new Promise(r=>setTimeout(r,15))}settle();if(show)render()}}
 else requestAnimationFrame(t=>{last=t;tick(t)});
