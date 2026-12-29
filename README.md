@@ -48,12 +48,12 @@ python3 bgm.py
 
 ## 自分で飛べるページを作り直す
 
-既定はPLATEAUの元の色（壁の写真がない建物は白、台東区は灰色の指定どおり）。`?print` をつけると版画の色で始まる。
+既定はPLATEAUの元の色（元データに壁の写真がない建物は、屋根を航空写真、壁をその場所の航空写真から取った薄い色にし、階の境目の線だけ足している。この壁の色と線は推定で、実物とは違う）。`?print` をつけると版画の色で始まる。
 
 上の1の後に:
 
 ```sh
-python3 -I photo_prep.py data out docs/fly/d # 写真の色のモード用（壁の写真636区画と航空写真、約85MB）
+python3 -I photo_prep.py data out docs/fly/d # 写真の色のモード用（壁の写真726区画と航空写真、約100MB）
 python3 -I web_prep.py data out docs/fly/d   # 約20万棟を約10MBに詰める
 cd app && npm run fly                        # app/fly.js と app/chunk.js から docs/fly/ へ
 ```

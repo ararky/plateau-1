@@ -15,6 +15,8 @@ def dist(c):
     for a,b in zip(RT[:-1],RT[1:]):
         t=np.clip(((c-a)@(b-a))/((b-a)@(b-a)),0,1);d=min(d,np.hypot(*(c-a-t*(b-a))))
     return d
+# 通り道の外で、永代橋から川の先に見える分（中央区の佃・月島・晴海、江東区の豊洲側）。遠くからしか見ないので細かい版は作らない
+def more(k,c):return k[:5] in('13102','13108') and c[1]>900 and np.hypot(*(np.array([[-815,1227],[-990,1500],[-1100,1800]],float)-c).T).min()<2400
 def tile(x):
     k,fn=x
     try:ids,ps=P.load(fn)
@@ -26,9 +28,10 @@ def tile(x):
         F=F[ok];
         if not len(F):continue
         lo,hi=V[F].reshape(-1,3).min(0),V[F].reshape(-1,3).max(0);c=((lo+hi)/2)[[0,2]]
-        if dist(c)>650:continue
+        ex=dist(c)>650
+        if ex and not more(k,c):continue
         im=Image.open(io.BytesIO(img)).convert('RGB');w,h=im.size;HI=b'';hz=0
-        if max(w,h)>1024:  # 近くで見る用。長辺2048まで
+        if max(w,h)>1024 and not ex:  # 近くで見る用。長辺2048まで
             s=min(1,2048/max(w,h));hm=im.resize((round(w*s),round(h*s)),Image.LANCZOS) if s<1 else im;HB=io.BytesIO();hm.save(HB,'WEBP',quality=55,method=4);HI=HB.getvalue();hz=round(hm.width*hm.height/1e6,2)
         s=max(min(1024/max(w,h),1),.25) if max(w,h)<=4096 else 1024/max(w,h)
         s=min(s,.5) if max(w,h)>1024 else s
@@ -37,7 +40,7 @@ def tile(x):
         a=u[:,:3].min(0);z=np.maximum(u[:,:3].max(0)-a,.01);p=np.round((u[:,:3]-a)/z*65535).astype('<u2');ua=np.floor(u[:,3:].min(0)*64)/64;uz=np.maximum(np.ceil(u[:,3:].max(0)*64)/64-ua,1/64);t=np.round((u[:,3:]-ua)/uz*65535).astype('<u2')
         i=i.ravel().astype('<u2' if len(u)<65536 else '<u4')
         g=gzip.compress(np.array([len(u),len(i)],'<u4').tobytes()+np.concatenate([a,z,ua,uz]).astype('<f4').tobytes()+p.T.tobytes()+t.T.tobytes()+i.tobytes(),9,mtime=0)
-        bb=np.unique(b[F]);out.append((g,(B.getvalue(),HB.getvalue(),HI,hz),im.size,[ids[q] for q in bb if ids and q<len(ids)],lo.round(1).tolist(),hi.round(1).tolist(),float((abs(uv-.5)>.501).mean()),None if ids else V[F][n[ok][:,1]>.3*l[ok]][...,[0,2]].astype('f4')))
+        bb=np.unique(b[F]);out.append((g,(B.getvalue(),HB.getvalue(),HI,hz),im.size,[ids[q] for q in bb if ids and q<len(ids)],lo.round(1).tolist(),hi.round(1).tolist(),float((abs(uv-.5)>.501).mean()),None if ids else V[F][n[ok][:,1]>.3*l[ok]][...,[0,2]].astype('f4'),ex))
     return k,fn,out
 if __name__=='__main__':
     from multiprocessing import get_context
@@ -46,8 +49,13 @@ if __name__=='__main__':
     C=Image.new('I',(3600,4200),0);dc=ImageDraw.Draw(C)  # 番号のない台東区は、屋根の位置(1m格子)で対応づける
     I=[];M={};s=[0,0,0,0]
     with get_context('fork').Pool(4) as p:
-        for k,fn,o in p.imap(tile,J,2):
-            for g,w,sz,ids,lo,hi,ov,rf in o:
+        def order():  # 足した分の番号は最後にまとめる
+            X=[]
+            for k,fn,o in p.imap(tile,J,2):
+                yield fn,[t for t in o if not t[8]];X.append((fn,[t for t in o if t[8]]))
+            yield from X
+        for fn,o in order():
+            for g,w,sz,ids,lo,hi,ov,rf,_ in o:
                 n=len(I)+1;open(f'{W}/p/{n}.gz','wb').write(g);open(f'{W}/p/{n}.webp','wb').write(w[0]);open(f'{W}/p/{n}_s.webp','wb').write(w[1])
                 if w[2]:open(f'{W}/p/{n}_h.webp','wb').write(w[2])
                 I.append([round((lo[0]+hi[0])/2),round((lo[2]+hi[2])/2),round(np.hypot(hi[0]-lo[0],hi[2]-lo[2])/2),round(sz[0]*sz[1]/1e6,2),round(lo[1]-N),round(hi[1]-N),w[3]])
