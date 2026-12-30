@@ -1,178 +1,148 @@
-# 飛ぶページの選べるBGM: ぶらり（口笛）、川風（アンビエント）、夕暮れ（ピアノ）、夜ふけ（ジャズ）。「いつもの」は bgm.py
-# 48秒の輪にする（余韻は頭へ回り込ませるので、つなぎ目がない）。できるファイルは 3秒の前置き + 48秒 + 1秒。3〜51秒をくり返す
+# 飛ぶページの選べるBGM: ぶらり、川風、夕暮れ、夜ふけ。「いつもの」は bgm.py
+# 楽器は MuseScore_General（MITライセンス。元は Frank Wen の FluidR3）。要るもの: apt install fluidsynth musescore-general-soundfont
+# 輪にする: 2周ぶん鳴らして2周目だけを切り出すので、つなぎ目に余韻が残る。ファイルは 3秒の前置き + 1周 + 1秒
 # 使い方: python3 bgm_more.py 出力先 [曲名…]
-import numpy as np, wave, sys, os
-SR=44100;B=.75;N=SR*48;out=sys.argv[1] if len(sys.argv)>1 else '.'
-f=lambda m:440*2**((m-69)/12)
-class Mix:
-    def __init__(s,seed):s.t={};s.rg=np.random.default_rng(seed)
-    def add(s,k,beat,x,pan=0,g=1,hum=.007):
-        a=s.t.setdefault(k,np.zeros((N,2)));i=int(round((beat*B+s.rg.normal(0,hum))*SR));ix=(i+np.arange(len(x)))%N
-        a[ix,0]+=x*g*np.cos((pan+1)*np.pi/4);a[ix,1]+=x*g*np.sin((pan+1)*np.pi/4)
-def T(d):return np.arange(int(d*SR))/SR
-def env(t,d,a,r):return np.minimum(1,t/a)*np.clip((d-t)/r,0,1)
-def guitar(rg,m,d,br=.35):      # 指で弾くナイロン弦（Karplus-Strong）
-    n=int(d*SR);w=SR/f(m);P=int(w-.5);fr=w-.5-P;b=rg.uniform(-1,1,P)
-    for _ in range(5):b=br*b+(1-br)*np.roll(b,1)
-    b-=b.mean();b/=np.abs(b).max();o=np.zeros(n+P+2);o[:P]=b
-    for s in range(P,n,P-1):
-        e=min(s+P-1,n);i=np.arange(s,e)-P;z=lambda j:np.where(j>=0,o[np.maximum(j,0)],0);o[s:e]=.9975*((1-fr)*.5*(z(i)+z(i-1))+fr*.5*(z(i-1)+z(i-2)))
-    t=T(d)[:n];return o[:len(t)]*np.exp(-t*1.5)*np.clip((d-t)/.06,0,1)
-def ep(m,d):
-    t=T(d+.5);w=2*np.pi*f(m);return np.sin(w*t+.9*np.exp(-t*3)*np.sin(w*t)+.16*np.exp(-t*14)*np.sin(w*7*t))*np.exp(-t*.8)*env(t,d+.5,.01,.45)*(1+.16*np.sin(2*np.pi*4*t))
-def bass(m,d):
-    t=T(d);w=2*np.pi*f(m);return (np.sin(w*t)+.3*np.sin(2*w*t)*np.exp(-t*5)+.08*np.sin(3*w*t)*np.exp(-t*9))*np.exp(-t*1.0)*env(t,d,.012,.08)
-def flute(rg,m,d,m0=None):
-    t=T(d+.14);gl=m+((m0 or m)-m)*np.exp(-t/.025);vib=.13*np.clip((t-.25)/.4,0,1)*np.sin(2*np.pi*4.8*t);ph=2*np.pi*np.cumsum(f(gl+vib))/SR
-    br=np.convolve(rg.normal(0,1,len(t)),np.ones(7)/7,'same')*.05;return (np.sin(ph)+.22*np.sin(2*ph)+.07*np.sin(3*ph)+br)*env(t,d+.14,.07,.14)*(.86+.14*np.exp(-t*2))
-def vibes(m,d):
-    t=T(d+1.6);w=2*np.pi*f(m);return (np.sin(w*t)+.22*np.sin(4*w*t)*np.exp(-t*7)+.05*np.sin(10*w*t)*np.exp(-t*25))*np.exp(-t*1.3)*env(t,d+1.6,.004,.5)*(1+.22*np.sin(2*np.pi*3.4*t))
-def box(m,d=2.4):
-    t=T(d);w=2*np.pi*f(m);return (np.sin(w*t)+.30*np.sin(2*w*t)*np.exp(-t*4)+.10*np.sin(5.4*w*t)*np.exp(-t*16))*np.exp(-t*2.0)*env(t,d,.003,.4)
-def kal(m,d=1.6):
-    t=T(d);w=2*np.pi*f(m);return (np.sin(w*t)+.12*np.sin(3*w*t)*np.exp(-t*12))*np.exp(-t*2.8)*env(t,d,.005,.3)
-def noise(rg,d,k,soft=1):
-    n=int(d*SR);x=np.diff(rg.normal(0,1,n),prepend=0);x=np.convolve(x,np.hanning(soft+2)[1:-1],'same') if soft>1 else x;t=np.arange(n)/SR;return x*np.exp(-t*k)*np.minimum(1,t/.004)
-def kick(d=.3):
-    t=T(d);return np.tanh(1.4*np.sin(2*np.pi*(48*t+3.6*(1-np.exp(-t*32))))*np.exp(-t*10))
-def rim():
-    t=T(.07);return (np.sin(2*np.pi*1720*t)+.5*np.sin(2*np.pi*930*t))*np.exp(-t*85)
-def snare(rg):
-    t=T(.24);return .5*np.sin(2*np.pi*(180*t+(1-np.exp(-t*40))))*np.exp(-t*20)+.33*noise(rg,.24,19,5)[:len(t)]
-def filt(x,lo=None,hi=None):     # 輪のまま周波数でけずる
-    F=np.fft.rfft(x,axis=0);q=np.fft.rfftfreq(N,1/SR);g=np.ones_like(q)
-    if lo:g/=np.sqrt(1+(q/lo)**4)
-    if hi:g*=(q/hi)**2/np.sqrt(1+(q/hi)**4)
-    return np.fft.irfft(F*g[:,None],N,axis=0)
-def room(x,sec,wet,seed=3):
-    rg=np.random.default_rng(seed);n=int(sec*2*SR);ir=np.zeros((N,2));ir[:n]=rg.normal(0,1,(n,2))*np.exp(-np.arange(n)/SR*6.9/sec)[:,None];ir[:int(.012*SR)]=0;ir=filt(ir,3800,220);ir/=np.sqrt((ir**2).sum(0))
-    return x+wet*np.fft.irfft(np.fft.rfft(x,axis=0)*np.fft.rfft(ir,axis=0),N,axis=0)
-def save(name,x,db):
-    x=filt(x,hi=32);x*=10**(db/20)/np.sqrt((x**2).mean());x=np.tanh(x*1.05)/1.05
-    y=np.concatenate([x[-3*SR:],x,x[:SR]]);w=wave.open(os.path.join(out,name+'.wav'),'wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((np.clip(y,-1,1)*32767).astype('<i2').tobytes());w.close()
-    print(name,'実効',round(20*np.log10(np.sqrt((x**2).mean())),1),'最大',round(np.abs(x).max(),2),'つなぎ目の段差',round(float(np.abs(x[0]-x[-1]).max()),4),'ふだんの段差',round(float(np.percentile(np.abs(np.diff(x,axis=0)),99)),4))
-def upright(rg,m,d):              # ウッドベース。小さいスピーカーでも聞こえるよう、倍音をはっきり出す
-    t=T(d);w=2*np.pi*f(m);x=sum(a*np.sin(k*w*t*(1+.00012*k*k)+k)*np.exp(-t*(1.1+.75*k)) for k,a in((1,1),(2,.75),(3,.5),(4,.33),(5,.2),(6,.12),(8,.06)))
-    c=noise(rg,.03,130,5);x[:len(c)]+=.35*c;return np.tanh(x*.8)*env(t,d,.004,.07)
-def piano(rg,m,d,v=.7):           # 鍵盤が離れるまでd秒。弦の硬さで倍音が少し上ずる
-    L=d+.45;t=T(L);f0=f(m);x=np.zeros(len(t));iB=.00022*2**((m-60)/14)
-    for k in range(1,15):
-        q=k*f0*np.sqrt(1+iB*k*k)
-        if q>9000:break
-        a=np.exp(-(k-1)*(.62-.22*v+max(m-60,0)*.012))*(1 if k%7 else .3);dc=(.55+.05*k*k**.5)*2**((m-60)/20)
-        for dt in(-.35,.4):x+=.5*a*np.sin(2*np.pi*q*2**(dt/1200)*t+k)*(.7*np.exp(-t*dc*1.9)+.3*np.exp(-t*dc*.45))
-    h=noise(rg,.05,85,9);x[:len(h)]+=.05*v*h;return x*np.minimum(1,t/.0035)*np.clip((L-t)/.45,0,1)**1.5
-def ride(rg,d=.7,g=1):
-    t=T(d);x=sum(np.sin(2*np.pi*q*t+q) for q in(3170,4230,5410,6630,7850))*.05*np.exp(-t*6)+.2*noise(rg,d,9)[:len(t)];return x*g*np.minimum(1,t/.002)
-def bend(m0,m1,d):return m0+(m1-m0)*np.clip(T(d)/.09,0,1)
+import numpy as np, wave, sys, os, struct, subprocess, tempfile
+SR=44100;SF='/usr/share/sounds/sf3/MuseScore_General.sf3'
+STEEL,JAZZ,CLEAN,EP,VIB,FBASS,SBASS,STR,PAD,FLUTE=25,26,27,4,11,33,39,49,89,73
+def vl(n):
+    b=[n&127];n>>=7
+    while n:b.append(n&127|128);n>>=7
+    return bytes(b[::-1])
+class Song:
+    def __init__(s,bpm,bars,seed):s.bpm=bpm;s.beats=bars*4;s.sec=s.beats*60/bpm;s.N=int(round(s.sec*SR));s.rg=np.random.default_rng(seed);s.st={};s.x={}
+    def part(s,k,prog,drum=False,cc=()):s.st[k]=(prog,drum,cc,[]);return s
+    def n(s,k,b,d,m,v=70,hum=.006,vh=5):
+        h=s.rg.normal(0,hum)*s.bpm/60;s.st[k][3].append((b+h,d,m,int(np.clip(v+s.rg.normal(0,vh),12,118))))
+    def render(s,k):
+        prog,drum,cc,L=s.st[k];ch=9 if drum else 0;Q=960;ev=[(0,0,bytes([0xC0|ch,prog]))]+[(0,0,bytes([0xB0|ch,c,v])) for c,v in cc]
+        for r in(0,1,2):
+            for b,d,m,v in L:
+                a=max(int((b+r*s.beats)*Q),1);ev+=[(a,2,bytes([0x90|ch,m,v])),(max(int((b+d+r*s.beats)*Q),a+20),1,bytes([0x80|ch,m,0]))]
+        ev.sort(key=lambda e:e[:2]);t=0;tr=b'\0\xff\x51\x03'+struct.pack('>I',int(6e7/s.bpm))[1:]
+        for a,_,m in ev:tr+=vl(a-t)+m;t=a
+        tr+=b'\0\xff\x2f\0'
+        with tempfile.TemporaryDirectory() as d:
+            open(d+'/a.mid','wb').write(b'MThd'+struct.pack('>IHHH',6,0,1,Q)+b'MTrk'+struct.pack('>I',len(tr))+tr)
+            subprocess.run(['fluidsynth','-ni','-q','-R','0','-C','0','-g','0.5','-r',str(SR),'-F',d+'/a.wav',SF,d+'/a.mid'],check=True,stdout=-3,stderr=-3)
+            w=wave.open(d+'/a.wav');y=np.frombuffer(w.readframes(w.getnframes()),'<i2').reshape(-1,2)/32768
+        y=np.pad(y,((0,max(0,2*s.N+4410-len(y))),(0,0)));z=y[s.N:2*s.N].copy();w=np.linspace(0,1,1764)[:,None];z[:1764]=z[:1764]*w+y[2*s.N:2*s.N+1764]*(1-w);return z   # 頭の40ミリ秒は、2周目の終わりの続きからなめらかに移る
+    def filt(s,x,lo=None,hi=None,dip=None):
+        F=np.fft.rfft(x,axis=0);q=np.fft.rfftfreq(len(x),1/SR);g=np.ones_like(q)
+        if lo:g/=np.sqrt(1+(q/lo)**4)
+        if hi:g*=(q/hi)**2/np.sqrt(1+(q/hi)**4)
+        if dip:g*=10**(dip[1]/20*np.exp(-(np.log2(np.maximum(q,1)/dip[0])/.8)**2))
+        return np.fft.irfft(F*g[:,None],len(x),axis=0)
+    def room(s,x,sec):
+        rg=np.random.default_rng(3);n=int(sec*1.6*SR);ir=np.zeros((s.N,2));t=np.arange(n)/SR;ir[:n]=rg.normal(0,1,(n,2))*(np.exp(-t*6.9/sec)*np.minimum(1,t/.02))[:,None];ir=s.filt(ir,2600,180);ir/=np.sqrt((ir**2).sum(0))
+        return np.fft.irfft(np.fft.rfft(x,axis=0)*np.fft.rfft(ir,axis=0),s.N,axis=0)
+    def chorus(s,x,ms=9,dep=1.6,cyc=.55):
+        c=round(cyc*s.sec);t=np.arange(s.N);o=np.zeros_like(x)
+        for ch,p in((0,0),(1,np.pi/2)):
+            d=(ms+dep*np.sin(2*np.pi*c*t/s.N+p))*SR/1000;i=t-d;a=np.floor(i).astype(int);w=i-a;o[:,ch]=x[a%s.N,ch]*(1-w)+x[(a+1)%s.N,ch]*w
+        return .75*x+.55*o
+    def mix(s,name,P,db,top=7000,out='.'):     # P: 楽器 → (大きさdB, 左右, 上の帯域, 下の帯域, 響き, コーラス)
+        dry=np.zeros((s.N,2));wet=np.zeros((s.N,2));info={}
+        for k,(lv,pan,lo,hi,rv,cho) in P.items():
+            y=s.filt(s.render(k),lo,hi);y=s.chorus(y) if cho else y;m=y.mean(1);y=.35*y+.65*np.stack([m,m],1)*np.array([np.cos((pan+1)*np.pi/4),np.sin((pan+1)*np.pi/4)])*2**.5
+            e=np.sqrt((y**2).mean(1)[:s.N//4410*4410].reshape(-1,4410).mean(1));y*=10**(lv/20)/np.percentile(e[e>e.max()*.03],75);dry+=y;wet+=y*rv;info[k]=round(float(20*np.log10(np.sqrt((s.filt(y,hi=250)**2).mean()))),1)
+        x=dry+s.room(wet,1.9);x=s.filt(x,top,32,(3200,-2.5));x*=10**(db/20)/np.sqrt((x**2).mean());x=np.tanh(x*1.1)/1.1
+        y=np.concatenate([x[-3*SR:],x,x[:SR]]);w=wave.open(os.path.join(out,name+'.wav'),'wb');w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes((np.clip(y,-1,1)*32767).astype('<i2').tobytes());w.close()
+        print(name,'1周',round(s.sec,3),'最大',round(float(np.abs(x).max()),2),'つなぎ目',round(float(np.abs(x[0]-x[-1]).max()),4),'ふだん',round(float(np.percentile(np.abs(np.diff(x,axis=0)),99)),4),info)
+def mel(s,k,bar,L,v=78,leg=.96,**a):
+    for b,d,m in L:s.n(k,bar*4+b,d*leg,m,v+(4 if b%4<1 else 0),**a)
+def clash(name,seq,pc,M):                        # 1拍以上の音が、和音と半音でぶつかっていないか
+    for bar,L in M:
+        for b,d,m in L:
+            c=seq[int(bar+b//4)];p=pc[c]
+            if d>=1 and m%12 not in p and any((m-q)%12==1 for q in p):print('  確かめる',name,int(bar+b//4),c,b%4,m)
 
-def kawakaze():                   # 川べりの気配。水、風、遠い街のうなり。その上に、ごく小さい純音と、正確にならぶ短い信号
-    x=Mix(41);rg=x.rg;q=np.arange(N)/N*2*np.pi;t=np.arange(N)/SR
-    def bed(lo,hi,seed):
-        r=np.random.default_rng(seed);F=np.fft.rfft(r.normal(0,1,(N,2)),axis=0);fq=np.fft.rfftfreq(N,1/SR);g=(fq/hi)**2/(1+(fq/hi)**4)**.5/np.sqrt(1+(fq/lo)**4)/np.sqrt(np.maximum(fq,20)/300);y=np.fft.irfft(F*g[:,None],N,axis=0);return y/np.sqrt((y**2).mean())
-    x.t['wind']=bed(420,90,1)*(.6+.25*np.sin(2*q+1)+.15*np.sin(5*q))[:,None]*.024
-    x.t['water']=bed(1500,350,2)*(.6+.25*np.sin(3*q)+.15*np.sin(7*q+2))[:,None]*.012
-    for i in rg.uniform(0,64,70):  # 水の粒
-        d=rg.uniform(.03,.09);a=T(d);p=rg.uniform(380,900);x.add('drop',i,np.sin(2*np.pi*(p*a+p*rg.uniform(.6,1.6)*a*a/d/2))*np.sin(np.pi*a/d)**2,rg.uniform(-.9,.9),rg.uniform(.010,.034))
-    hz=lambda v:round(v*48)/48     # 48秒でちょうど一周する高さにして、つなぎ目をなくす
-    for v,g,sd,k,p in((55,.050,0,1,0),(110,.020,.0625,2,1),(220,.020,-.0834,3,2),(330,.011,.125,2,4)):
-        e=(.55+.45*np.sin(k*q+p));x.t['sine%d'%v]=np.stack([np.sin(2*np.pi*hz(v)*t),np.sin(2*np.pi*hz(v+sd)*t)],1)*e[:,None]*g
-    # 信号: 16分の格子にのる1〜4ミリ秒の点。鳴る区間と、何もない区間がある
-    def tick(p,n):a=np.arange(int(n*SR))/SR;return np.sin(2*np.pi*p*a)*np.hanning(len(a))
-    pat={0:'x.......x.......x...x...x.......',2:'x...x...x...x...x...x.x.x...x...',4:'x.......x.......x.......x.xxx...',5:'x...............x...............',7:'x..x..x..x..x..x..x..x..x..x..x.'}
-    for b,pp in pat.items():
-        for k,c in enumerate(pp):
-            if c=='x':x.add('tick',b*8+k*.25,tick(1000 if k%8 else 2000,.0035),-.7 if k%2 else .7*(1 if k%16<8 else -1),.13,0)
-    for b,p in((12,660),(29,440),(46,660),(58,440)):a=T(.75*2);x.add('tone',b,np.sin(2*np.pi*p*a)*env(a,1.5,.02,.02),0,.017,0)
-    s=x.t;return filt(s['wind']+s['water'],2600)+room(s['drop'],1.8,.5)+sum(v for k,v in s.items() if k.startswith('sine'))+s['tick']+s['tone']
-
-def yofuke():                     # 160のスイング。ピアノトリオ、AABAの32小節=48秒
-    x=Mix(53);rg=x.rg;u=.5;sg=lambda b:b+.13 if abs(b%1-.5)<1e-6 else b   # 1拍=.375秒。裏拍は後ろへ
-    C={'Cm':([58,62,63,67],36,[0,3,7,10]),'Ab7':([60,63,66,70],44,[0,4,7,10]),'G7':([59,63,65,68],43,[0,4,7,10]),'F7':([57,62,63,67],41,[0,4,7,10]),'Dh':([60,62,65,68],38,[0,3,6,10]),'C6':([57,62,63,67],36,[0,3,7,9]),'Fm':([56,60,63,67],41,[0,3,7,10]),'Bb7':([56,60,62,67],46,[0,4,7,10]),'Eb':([55,58,62,65],39,[0,4,7,11])}
-    A='Cm Cm Ab7 G7 Cm F7 Dh/G7 C6'.split();Bs='Fm Bb7 Eb Eb Dh G7 Ab7 G7'.split();seq=[c.split('/') for c in A+A+Bs+A];assert len(seq)==32
-    at=lambda b:(lambda c:c[-1] if b%4>=2 else c[0])(seq[int(b//4)%32])
-    # ベース: 1拍目は根音、4拍目は次の根音へ半音で寄る
-    W=[];
-    for b in range(128):
-        c=at(b);r=C[c][1];iv=C[c][2];new=b%4==0 or at(b)!=at(b-1);nr=C[at(b+1)][1];nx=(b+1)%4==0 or at(b+1)!=c
-        near=lambda p,pc:min((m for m in range(33,54) if m%12==pc%12),key=lambda m:(abs(m-p),m))
-        if new:m=near(W[-1] if W else r,r)
-        elif nx:n=near(W[-1],nr);m=n+(1 if W[-1]>=n else -1);m=m if m!=W[-1] else n+(2 if W[-1]>n else -2)
-        else:
-            o=[m for m in range(33,54) if (m-r)%12 in iv and m!=W[-1] and abs(m-W[-1])<=5];up=W[-1]<43 if b%4==1 else W[-1]<=W[-2]+1;o2=[m for m in o if (m>W[-1])==up] or o;m=o2[int(rg.integers(len(o2)))]
-        W.append(m)
-    for b,m in enumerate(W):
-        x.add('ba',b*u,upright(rg,m,.40),0,.50*(1.05 if b%2 else 1),.004)
-        if b%8==5 or b%16==11:x.add('ba',sg(b+.5)*u,upright(rg,m,.13),0,.22,.004)
-    # ドラム: ライドのチーン・チッキ、2拍4拍の足のハイハット、ときどきスネアの合いの手
-    for b in range(128):
-        x.add('dr',b*u,ride(rg,.8),.35,.17 if b%2 else .14,.003)
-        if b%2:x.add('dr',sg(b+.5)*u,ride(rg,.5),.35,.10,.003);x.add('dr',b*u,noise(rg,.045,75,3),-.25,.13,.003)
-        x.add('dr',b*u,kick(.18),0,.055,.003)
-        if rg.random()<.20:x.add('dr',sg(b+.5)*u,snare(rg),.05,.055+.04*rg.random(),.004)
-        if b%32 in(29,30,31):
-            for h in((0,.5) if b%2 else (.5,)):x.add('dr',sg(b+h)*u,snare(rg),.05,.13,.004)
-        if b%32==0:x.add('dr',b*u,ride(rg,2.2),-.3,.20,0)
-    head=[(.5,.5,67),(1,.5,72),(1.5,1,75),(2.5,.5,74),(3,.5,72),(3.5,1,70),(4.5,.5,67),(5,.5,70),(5.5,1.4,72),(8,.5,75),(8.5,.5,72),(9,.5,68),(9.5,.5,72),(10,.5,78),(10.5,1,75),(11.5,.5,73),(12,.5,74),(12.5,.5,71),(13,.5,67),(13.5,.5,68),(14,.5,71),(14.5,1.2,65),
-        (16.5,.5,67),(17,.5,72),(17.5,1,75),(18.5,.5,74),(19,.5,72),(19.5,1.3,79),(21,.5,77),(21.5,.5,74),(22,.5,72),(22.5,.5,69),(23,.5,75),(23.5,.5,74),(24,.5,72),(24.5,.5,68),(25,.5,65),(25.5,.5,62),(26,.5,71),(26.5,.5,74),(27,.5,68),(27.5,.5,65),(28,.5,63),(28.5,1.6,67)]
-    solo=[(0,.5,72),(.5,.5,74),(1,.5,75),(1.5,.5,79),(2,.5,82),(2.5,.5,79),(3,.5,78),(3.5,.5,77),(4,.5,75),(4.5,.5,72),(5,.5,74),(5.5,.5,70),(6,1,67),(8.5,.5,68),(9,.5,72),(9.5,.5,75),(10,.5,78),(10.5,.5,80),(11,.5,78),(11.5,.5,76),(12,.5,77),(12.5,.5,74),(13,.5,71),(13.5,.5,68),(14,.5,67),(14.5,.5,65),(15,1,62),
-        (17,.33,63),(17.33,.33,67),(17.67,.33,70),(18,1,74),(19,.5,72),(19.5,.5,70),(20,.5,69),(20.5,.5,72),(21,.5,75),(21.5,.5,79),(22,.5,77),(22.5,.5,74),(23,.5,73),(23.5,.5,72),(24,.5,74),(24.5,.5,77),(25,.5,80),(25.5,.5,77),(26,.5,79),(26.5,.5,77),(27,.5,74),(27.5,.5,71),(28,1.5,72),(30.5,.5,67),(31,.5,69),(31.5,.5,70)]
-    brg=[(0,1.5,79),(1.5,.5,77),(2,.5,75),(2.5,1.4,72),(4,.5,74),(4.5,.5,72),(5,.5,70),(5.5,.5,68),(6,1.5,67),(7.5,.5,65),(8,.5,67),(8.5,.5,70),(9,.5,74),(9.5,1.5,77),(13,.5,75),(13.5,.5,74),(14,.5,70),(14.5,1,67),(16,1.5,77),(17.5,.5,75),(18,.5,74),(18.5,1.3,68),(20,.5,71),(20.5,.5,74),(21,.5,77),(21.5,.5,80),(22,1.5,79),(24,.5,78),(24.5,.5,77),(25,.5,75),(25.5,.5,72),(26,.5,68),(26.5,1,70),(28,.5,71),(28.5,.5,68),(29,.5,67),(29.5,.5,65),(30,1.6,62)]
-    M=[(b+o,d,m) for o,L in((0,head),(32,solo),(64,brg),(96,head)) for b,d,m in L]
-    for b,d,m in M:
-        off=abs(b%1-.5)<1e-6;x.add('me',sg(b)*u,piano(rg,m,max(d*.375*(.9 if d>=1 else .8),.12),.78 if off else .62),.12,.25 if off else .21,.005)
-        if (b<32 or b>=96) and d>=1:x.add('me',sg(b)*u,piano(rg,m-12,d*.33,.5),.05,.10,.005)
-    # 左手の和音: 毎小節リズムを変え、次の和音を先取りすることもある
-    for i in range(32):
-        for b,d in(((0,.5),(1.5,.3)),((1.5,.3),(3.5,.45)),((.5,.25),(2.5,.6)),((1,.3),(3.5,.5)))[int(rg.integers(4))]:
-            v=C[at((i*4+b+(.6 if b==3.5 else 0))%128)][0]
-            for k,m in enumerate(v):x.add('pi',sg(i*4+b)*u+k*.003,piano(rg,m,d,.5),-.25,.085,.004)
-    s=x.t;return room(s['me']+s['pi'],.9,.16)+room(s['ba'],.5,.05)+filt(s['dr'],8500)*2.9
-
-def yugure():                     # ピアノだけ。明るい長調で、西日の中を歩くくらいの気分
-    x=Mix(67);rg=x.rg;C=[(38,50,57,62,66),(43,50,55,62,66),(38,50,57,62,66),(45,52,57,61,64),(43,50,59,62,66),(42,50,57,62,66),(40,52,55,59,64),(45,52,57,61,67),(38,50,57,62,66),(43,50,55,62,66),(42,50,57,62,66),(47,54,57,62,66),(43,50,55,59,62),(45,52,57,61,64),(38,50,57,62,66),(38,50,55,59,62)]
-    M=[(0,0,1,69),(0,1,1,74),(0,2,1.5,78),(0,3.5,.5,76),(1,0,2,74),(1,2,1,71),(1,3,1,74),(2,0,1,76),(2,1,.5,78),(2,1.5,1.5,81),(2,3,1,78),(3,0,3,76),(4,0,1,79),(4,1,1,78),(4,2,1.5,74),(4,3.5,.5,71),(5,0,1,74),(5,1,1,78),(5,2,2,81),(6,0,1.5,79),(6,1.5,.5,78),(6,2,1,76),(6,3,1,74),(7,0,2.5,76),(7,3,.5,73),(7,3.5,.5,76),
-       (8,0,1,78),(8,1,1,81),(8,2,1.5,86),(8,3.5,.5,85),(9,0,2,83),(9,2,1,79),(9,3,1,83),(10,0,1.5,81),(10,1.5,.5,78),(10,2,2,74),(11,0,1,76),(11,1,1,78),(11,2,2,81),(12,0,1.5,79),(12,1.5,.5,78),(12,2,1,76),(12,3,1,74),(13,0,1.5,76),(13,1.5,.5,78),(13,2,2,73),(14,0,3.2,74),(15,2,1,66),(15,3,1,67)]
-    for i,v in enumerate(C):
-        for q,k in enumerate((0,1,2,3,4,3,2,3)):x.add('p',i*4+q*.5,piano(rg,v[k],(4-q*.5)*B if k==0 else 1.2*B,.42),-.25+.1*k,(.19 if q==0 else .105),.008)
-    for b,q,d,m in M:
-        x.add('p',b*4+q,piano(rg,m,d*B+.1,.70),.15,.26,.008)
-        if d>=1.5 and b>=8:x.add('p',b*4+q,piano(rg,m-(4 if (m-4)%12 in(1,2,4,6,7,9,11) else 3),d*B,.45),.05,.10,.008)
-    return filt(room(x.t['p'],1.7,.20),9500)
-
-def whistle(rg,m,d,m0=None):      # 口笛。前の音からすべって入り、長い音だけゆれる
-    t=T(d+.13);gl=m+((m0 if m0 else m-1.5)-m)*np.exp(-t/.032);vib=.17*np.clip((t-.24)/.3,0,1)*np.sin(2*np.pi*5.1*t);ph=2*np.pi*np.cumsum(f(gl+vib))/SR
-    br=np.convolve(rg.normal(0,1,len(t)),np.ones(9)/9,'same')*.045;return (np.sin(ph)+.06*np.sin(2*ph)+br)*env(t,d+.13,.045,.13)*(.88+.12*np.sin(np.pi*np.clip(t/d,0,1)))
-def burari():                     # 160で跳ねる32小節。あわてない鳥の口笛
-    x=Mix(71);rg=x.rg;u=.5;K=0                    # 1拍=.375秒
-    C={'G':([59,62,67],43),'D':([57,62,66],38),'Em':([59,64,67],40),'Bm':([59,62,66],47),'C':([60,64,67],36),'Am':([60,64,69],45)}
-    V='G D Em Bm C G Am D'.split();H='C D Bm Em C D G G'.split();seq='G C D G'.split()+V+V+H+'C D Em D'.split();assert len(seq)==32
-    va=[(0,1,71),(1,.5,71),(1.5,.5,71),(2,1,74),(3,1,71),(4,1,69),(5,2,69),(8,1,67),(9,1,67),(10,1,69),(11,1,71),(12,3,66)]
-    v2=[(0,1,67),(1,.5,67),(1.5,.5,67),(2,1,72),(3,1,71),(4,1,71),(5,2,71),(8,1,69),(9,1,69),(10,1,71),(11,1,72),(12,3,69)]
-    ch=[(0,1,67),(1,1,72),(2,1.8,76),(4,1,74),(5,1,74),(6,1,74),(7,1,69),(8,1,71),(9,1,71),(10,1,71),(11,1,74),(12,1,76),(13,2,71),
-        (16,1,67),(17,1,72),(18,1.8,76),(20,1,78),(21,1,76),(22,1,74),(23,1,69),(24,1,71),(25,1,71),(26,1,69),(27,1,71),(28,1,74),(29,2,67)]
-    va=[(0,1,71),(1,1,71),(2,1,74),(3,1,71),(4,3,69),(8,2,67),(10,1,69),(11,1,71),(12,3,66)]
-    v2=[(0,1,67),(1,1,67),(2,1,72),(3,1,71),(4,3,71),(8,2,69),(10,1,71),(11,1,72),(12,3,69)]
-    p=None;end=-9
-    for bar,mel in((4,va),(8,v2),(12,va),(16,v2),(20,ch)):
-        for b,d,m in mel:
-            q=bar*4+b;tie=q-end<.3 and p and abs(p-m)<8;x.add('wh',q*u,whistle(rg,m+K,d*.375*.93,p if tie else None),.06,.17,.006);p=m;end=q+d
+def burari(out):                                 # 80。澄んだ電気ギターの分散和音と、やさしい8ビート
+    s=Song(80,24,5);G={'D':(50,57,62,66,69),'A':(45,52,57,61,64),'A/C#':(49,52,57,61,64),'Bm':(47,54,57,62,66),'G':(43,50,55,59,62),'F#m':(42,49,54,57,61),'Em':(40,47,52,55,62),'Dadd':(50,57,62,64,69)}
+    seq='D A/C# Bm G D F#m G A Bm F#m G A G A F#m Bm Em A D Dadd G A/C# Bm A'.split();assert len(seq)==24
+    s.part('arp',CLEAN).part('ac',STEEL).part('ba',FBASS).part('dr',0,True).part('ld',JAZZ).part('st',STR)
+    M=[(4,[(.5,.5,69),(1,.5,69),(1.5,.5,66),(2,1.5,69),(3.5,.5,71),(4,1,69),(5,1,66),(6,1.6,64),(8.5,.5,67),(9,.5,67),(9.5,.5,66),(10,1.5,67),(11.5,.5,69),(12,1.5,64),(13.5,.5,66),(14,1.8,64)]),
+       (8,[(.5,.5,66),(1,.5,69),(1.5,.5,71),(2,1.5,74),(3.5,.5,73),(4,1,73),(5,1,69),(6,1.8,66),(8.5,.5,71),(9,.5,71),(9.5,.5,69),(10,1,67),(11,1,66),(12,3,64)]),
+       (12,[(0,1.5,71),(1.5,.5,74),(2,1,74),(3,1,71),(4,1.5,73),(5.5,.5,71),(6,1.8,69),(8,1.5,69),(9.5,.5,73),(10,1,73),(11,1,69),(12,1.5,71),(13.5,.5,69),(14,1.8,66),(16,1.5,67),(17.5,.5,71),(18,1,71),(19,1,69),(20,1,69),(21,1,67),(22,1,64),(23,1,66),(24,1.5,66),(25.5,.5,64),(26,3,62)])]
+    clash('ぶらり',seq,{k:{x%12 for x in v} for k,v in G.items()},M)
+    for bar,L in M:mel(s,'ld',bar,L,76)
     for i,c in enumerate(seq):
-        v,r=C[c];t=i*4;ho=20<=i<28;br=i in(11,19)
-        for b in(.5,1.5,2.5,3.5):
-            for m in v:x.add('gt',(t+b)*u,guitar(rg,m+K,.22,.5),-.35,.20)
-        for b,m in((0,r),(2,r+7 if r<43 else r-5))+(((3,r),(3.5,r)) if ho else ()):x.add('ba',(t+b)*u,bass(m+K+(12 if m+K<34 else 0),.3),0,.42)
-        for b in((0,2) if not ho else (0,1.5,2)):x.add('dr',(t+b)*u,kick(.2),0,.34)
-        for b in((1,3) if not br else (1,2.5,3,3.5)):x.add('dr',(t+b)*u,snare(rg),.05,.15)
-        for q in range(8):x.add('dr',(t+q/2)*u,noise(rg,.04,85,2),.3,.026 if q%2 else .016)
-        if ho:
-            for k,b in enumerate((0,.5,1,1.5,2,2.5,3,3.5)):x.add('pl',(t+b)*u,kal(v[k%3]+12+K,.6),.35,.07)
-    hook=[(0,.5,74),(.5,.5,71),(1,1,74),(2,1.6,79),(4,.5,76),(4.5,.5,79),(5,1,76),(6,1.6,72),(8,.5,78),(8.5,.5,76),(9,1,74),(10,1.6,69),(12,.5,71),(12.5,.5,69),(13,2,67)]
-    tail=[(0,.5,76),(.5,.5,79),(1,1,76),(2,1.6,72),(4,.5,78),(4.5,.5,76),(5,1,74),(6,1.6,69),(8,.5,79),(8.5,.5,78),(9,1,76),(10,1.6,71),(12,1,74),(13,1,72),(14,1.6,69)]
-    fill=[(7,0,.4,79),(7,.5,.4,78),(7,1,.8,74),(11,2,.4,74),(11,2.5,.4,76),(11,3,.8,78),(15,0,.4,79),(15,.5,.4,78),(15,1,.8,74)]
-    for b,d,m in hook+[(112+b,d,m) for b,d,m in tail]+[(a*4+2*0+b,d,m) for a,b,d,m in fill if a==11]:x.add('rc',b*u,flute(rg,m+K-(12 if m>76 else 0)*0,d*.375*.8),.2,.075)
-    s=x.t;return room(filt(s['gt'],3500)*.8+s['rc']+s['pl'],.8,.14)+room(s['wh'],1.3,.24)+s['ba']+filt(s['dr'],6000)*1.5
+        g=G[c];t=i*4
+        for q,k in enumerate((0,2,3,4,3,2,4,3)):s.n('arp',t+q*.5,1.4,g[k],62 if q%4==0 else 52)
+        if i>=4:
+            for b,v in((0,54),(1,44),(1.5,36),(2.5,46),(3,42),(3.5,36)):
+                for j,m in enumerate(g):s.n('ac',t+b+(j if b%1==0 else 4-j)*.018,.45,m,v,.003)
+            r=g[0] if g[0]<48 else g[0]-12
+            for b,d,m in((0,1.4,r),(1.5,.45,r),(2,1.3,r),(3.5,.45,r+7 if r<43 else r-5)):s.n('ba',t+b,d,m,78)
+            for b in((0,1.5,2) if i%2 else (0,2.5)):s.n('dr',t+b,.2,36,72)
+            for b in(1,3):s.n('dr',t+b,.2,38 if i>=12 else 37,58 if i>=12 else 62)
+            for q in range(8):s.n('dr',t+q/2,.2,42,44 if q%2==0 else 32)
+        if i in(11,19):
+            for b,m in((3,38),(3.5,45)):s.n('dr',t+b,.2,m,56)
+        if i>=12:
+            for m in(g[2],g[3],g[4]):s.n('st',t,3.9,m,50)
+    s.mix('burari',dict(arp=(-25,-.35,1900,120,.22,1),ac=(-28,.45,3600,180,.12,0),ba=(-22,0,1800,None,0,0),dr=(-18,0,5000,None,.10,0),ld=(-22,.12,2300,150,.28,1),st=(-32,.2,2600,200,.4,0)),-19,4500,out)
+def kawakaze(out):                               # 77。空港のラウンジ。長7度の和音、丸いベース、ゆるいブレイク
+    s=Song(76.8,24,7);E={'Eb':(51,[58,62,65,67]),'Dm':(50,[57,60,64,65]),'Cm':(48,[58,62,63,67]),'Bb':(46,[57,60,62,65]),'Ab':(44,[55,58,60,63]),'Gm':(43,[58,62,65,69]),'Fm':(41,[55,56,60,63]),'Bs':(46,[56,60,63,65])}
+    seq='Eb Dm Cm Bb Eb Dm Cm Bb Eb Dm Cm Bb Ab Gm Fm Bs Ab Gm Fm Bs Eb Dm Cm Bb'.split();s.part('ep',EP).part('ba',SBASS).part('dr',8,True).part('ld',VIB).part('st',STR).part('sy',FLUTE)
+    M=[(4,[(0,1,65),(1.5,.5,67),(2,2,70),(4,1,69),(5.5,.5,67),(6,1.8,65),(8,1,63),(9.5,.5,65),(10,2,67),(12,3,65)]),(8,[(0,1,65),(1.5,.5,67),(2,2,70),(4,1,72),(5.5,.5,69),(6,1.8,65),(8,1,67),(9.5,.5,65),(10,2,62),(12,3,65)]),
+       (12,[(0,2,67),(2,1.5,72),(3.5,.5,70),(4,3,70),(8,2,67),(10,1.5,72),(11.5,.5,70),(12,3,72)]),(16,[(0,2,67),(2,1.5,72),(3.5,.5,74),(4,3,70),(8,1.5,68),(9.5,.5,67),(10,2,63),(12,3,65)])]
+    clash('川風',seq,{k:{x%12 for x in v[1]+[v[0]]} for k,v in E.items()},M)
+    for bar,L in M:mel(s,'ld' if bar<12 else 'sy',bar,L,66)
+    for i,c in enumerate(seq):
+        r,v=E[c];t=i*4;r=r-12 if r>=46 else r
+        for b,d,g in((0,1.4,56),(1.75,.5,42),(2.5,1.4,50)):
+            for m in v:s.n('ep',t+b,d,m,g,.004)
+        if i>=2:
+            for b,d,m in((0,.9,r),(1.75,.25,r),(2.5,.7,r),(3.25,.6,r+7 if r<41 else r-5)):s.n('ba',t+b,d,m,80,.003)
+        if i>=4:
+            for b in((0,1.75,2.5) if i%2==0 else (0,2.25,2.5)):s.n('dr',t+b,.2,36,74)
+            for b in(1,3):s.n('dr',t+b+.01,.2,38,56)
+            for q in range(8):s.n('dr',t+q/2+(.03 if q%2 else 0),.2,42,42 if q%2==0 else 30)
+            if i%4==3:s.n('dr',t+3.75,.2,38,28)
+        if i>=8:
+            for m in v[1:]:s.n('st',t,3.9,m,44)
+    s.mix('kawakaze',dict(ep=(-23,-.2,3800,130,.18,1),ba=(-21,0,1400,None,0,0),dr=(-17,0,5000,None,.07,0),ld=(-23,.25,4200,180,.32,0),st=(-32,.1,2800,200,.4,0),sy=(-23,.15,2600,200,.35,0)),-18,6500,out)
+def yugure(out):                                 # 70。アコースティックギターを爪弾いて、あとから弦が入る
+    s=Song(70,20,9);G={'G':(43,50,55,59,62),'D/F#':(42,50,57,62,66),'Em':(40,47,52,55,62),'Bm':(47,54,57,62,66),'C':(48,52,55,60,62),'G/B':(47,50,55,59,62),'Am':(45,52,55,60,64),'D':(50,57,62,66,69)}
+    seq='G D/F# Em Bm C G/B Am D C D/F# Bm Em C D G G C G/B Am D'.split();assert len(seq)==20;s.part('gt',STEEL).part('ba',FBASS).part('dr',0,True).part('ld',EP).part('st',STR).part('g2',JAZZ)
+    M=[(0,[(0,1.5,71),(1.5,.5,69),(2,1.9,67),(4,1,66),(5,1,67),(6,1.9,69),(8,1,71),(9,1,67),(10,1.5,64),(11.5,.5,66),(12,1.5,66),(13.5,.5,69),(14,1.9,62)]),(4,[(0,1,64),(1,1,67),(2,1.5,72),(3.5,.5,71),(4,1,71),(5,1,67),(6,1.9,62),(8,1,64),(9,1,67),(10,1,69),(11,1,71),(12,3,69)]),
+       (8,[(0,1.5,72),(1.5,.5,71),(2,1.9,67),(4,1.5,69),(5.5,.5,71),(6,1.9,66),(8,1.5,71),(9.5,.5,69),(10,1,66),(11,1,62),(12,1,64),(13,1,67),(14,1.9,71),(16,1,72),(17,1,71),(18,1,69),(19,1,67),(20,1,66),(21,1,67),(22,1.9,69),(24,4,67)])]
+    clash('夕暮れ',seq,{k:{x%12 for x in v} for k,v in G.items()},M)
+    for bar,L in M:mel(s,'ld',bar,L,74)
+    for i,c in enumerate(seq):
+        g=G[c];t=i*4
+        for q,k in enumerate((0,2,3,4,1,3,4,2)):s.n('gt',t+q*.5,1.6,g[k],66 if q==0 else 52)
+        if i>=4:
+            r=g[0] if g[0]<48 else g[0]-12
+            for b,d in((0,1.9),(2,1.4),(3.5,.45)):s.n('ba',t+b,d,r,72)
+        if i>=8:
+            for m in g[2:]:s.n('st',t,3.95,m,52)
+            for b in(0,2.5):s.n('dr',t+b,.2,36,60)
+            for b in(1,3):s.n('dr',t+b,.2,37,54)
+            for q in range(4):s.n('dr',t+q,.2,42,34)
+        if i>=14:
+            for q,k in((.5,4),(1.5,3),(2.5,4),(3.5,3)):s.n('g2',t+q,1.2,g[k],48)
+    s.mix('yugure',dict(gt=(-22,-.25,5000,110,.2,0),ba=(-24,0,1500,None,0,0),dr=(-22,0,4500,None,.12,0),ld=(-21,.12,3800,160,.3,1),st=(-29,.15,3200,190,.45,0),g2=(-30,.5,4200,200,.3,1)),-18,6500,out)
+def yofuke(out):                                 # 72。深いベース、すき間の多いドラム、にじむエレピ
+    s=Song(72,20,13);E={'Fm':(41,[56,60,63,67]),'Db':(37,[53,56,60,63]),'Ab':(44,[55,58,60,63]),'Eb':(39,[55,58,62,65]),'Bbm':(46,[56,60,61,65]),'Cm':(36,[55,58,60,63])}
+    seq='Fm Db Ab Eb Fm Db Ab Eb Fm Db Ab Eb Bbm Cm Db Eb Bbm Cm Db Eb'.split();s.part('ep',EP).part('ba',SBASS).part('dr',25,True).part('ld',EP).part('st',PAD).part('vb',VIB)
+    M=[(4,[(1,.5,63),(1.5,.5,65),(2,2,67),(5,.5,65),(5.5,.5,63),(6,1.9,60),(9,.5,60),(9.5,.5,63),(10,2,67),(12,3,65)]),(8,[(1,.5,63),(1.5,.5,65),(2,2,67),(5,.5,68),(5.5,.5,67),(6,1.9,63),(9,.5,65),(9.5,.5,63),(10,2,60),(12,3,58)]),(12,[(0,1.5,65),(1.5,.5,68),(2,1.9,72),(4,1.5,70),(5.5,.5,67),(6,1.9,63),(8,1.5,65),(9.5,.5,63),(10,1.9,60),(12,3,62)])]
+    clash('夜ふけ',seq,{k:{x%12 for x in v[1]+[v[0]]} for k,v in E.items()},M)
+    for bar,L in M:mel(s,'ld' if bar<12 else 'vb',bar,L,66)
+    for i,c in enumerate(seq):
+        r,v=E[c];t=i*4
+        for b,d,g in((0,2.2,52),(2.5,1.3,42)):
+            for j,m in enumerate(v):s.n('ep',t+b+j*.02,d,m,g,.004)
+        for m in v:s.n('st',t,4,m,46)
+        if i>=2:
+            for b,d,m in((0,1.6,r),(2.25,.5,r),(3,.8,r+7 if r<41 else r-5)):s.n('ba',t+b,d,m,80,.003)
+        if i>=4:
+            for b in((0,2.25) if i%2==0 else (0,1.75,2.25)):s.n('dr',t+b,.3,36,78)
+            for b in(1,3):s.n('dr',t+b+.015,.2,37 if i<12 else 39 if b==3 else 37,46)
+            for q in range(8):s.n('dr',t+q/2+(.04 if q%2 else 0),.1,42,36 if q%2==0 else 24)
+    s.mix('yofuke',dict(ep=(-23,-.2,3000,120,.25,1),ba=(-20,0,1200,None,0,0),dr=(-17,0,5000,None,.10,0),ld=(-22,.2,3400,170,.35,1),st=(-32,0,2200,180,.35,0),vb=(-23,.2,3600,170,.35,0)),-18.5,5500,out)
 if __name__=='__main__':
-    A=sys.argv[2:]
-    for n,fn,db in(('burari',burari,-18.5),('kawakaze',kawakaze,-27),('yugure',yugure,-19),('yofuke',yofuke,-17)):
-        if not A or n in A:save(n,fn(),db)
+    o=sys.argv[1] if len(sys.argv)>1 else '.'
+    for fn in(burari,kawakaze,yugure,yofuke):
+        if len(sys.argv)<3 or fn.__name__ in sys.argv[2:]:fn(o)

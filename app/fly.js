@@ -257,8 +257,8 @@ if(mode==='title'){ix=.04*Math.sin(T*.25);iy=0;bo=false}
 // ---- 音
 // iPhoneのWeb Audioは、そのままだと環境音の扱いで、消音モードで鳴らない。audioSessionをplaybackにすると、動画と同じ扱いになって鳴る
 // ただしplaybackだと画面ミラーリングが切れることがあるので、設定の「テレビ用」(tv)では環境音のままにする
-// 曲: [ファイル, くり返す頭, 終わり, 始める位置]（秒）。どれも48秒の輪。作り方は bgm.py と bgm_more.py
-const TUNES={a:['bgm.m4a',12,60,0],b:['bgm_burari.m4a?3',3,51,3],c:['bgm_ambient.m4a?2',3,51,3],d:['bgm_piano.m4a?2',3,51,3],e:['bgm_jazz.m4a?2',3,51,3]};let song='a',cur='',tries=0,again=0;try{const v=localStorage.getItem('flytune');if(TUNES[v])song=v}catch{}
+// 曲: [ファイル, くり返す頭, 終わり, 最初に始める位置, 曲を替えたとき始める位置]（秒）。作り方は bgm.py と bgm_more.py
+const TUNES={a:['bgm.m4a',12,60,0,12],b:['bgm_burari.m4a?4',3,75,15,15],c:['bgm_kawakaze.m4a?4',3,78,15.5,15.5],d:['bgm_yugure.m4a?4',3,71.5714286,3,3],e:['bgm_yofuke.m4a?4',3,69.6666667,16.3333,16.3333]};let song='a',cur='',tries=0,again=0;try{const v=localStorage.getItem('flytune');if(TUNES[v])song=v}catch{}
 let ac,src,gain,t0a=0,busyA=false,bytes=null,snd='1';try{snd=localStorage.getItem('flysnd')??'1'}catch{}if(!navigator.audioSession&&snd==='tv')snd='1';let sound=!!snd;
 const route=()=>{try{if(navigator.audioSession)navigator.audioSession.type=snd==='1'?'playback':'auto'}catch{}};
 const bgm=k=>{if(bytes?.k!==k){const o=bytes={k,p:null};o.p=fetch(TUNES[k][0]).then(r=>{if(!r.ok)throw Error('音 '+r.status);return r.arrayBuffer()}).catch(e=>{if(bytes===o)bytes=null;throw e})}return bytes.p};
@@ -267,7 +267,7 @@ const mkAc=()=>{route();const C=window.AudioContext||webkitAudioContext;try{ac=n
 const play=(d,k,off)=>{const [,l0,l1]=TUNES[k],n=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+.05;n.buffer=d;n.loop=true;n.loopStart=l0;n.loopEnd=l1;n.connect(g);g.connect(gain);if(src){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.4);const o=src;o.g.gain.setValueAtTime(1,t);o.g.gain.linearRampToValueAtTime(0,t+.5);o.n.stop(t+.6);o.n.onended=()=>{o.n.disconnect();o.g.disconnect()}}t0a=t;n.start(t,off);src={n,g,d,off};cur=k};
 // iPhoneは、裏から戻ると「再生中」のまま無音になることがある。見分けられないので、戻って最初に触ったとき、土台ごと作り直して続きから鳴らす
 let stale=false;const renew=()=>{stale=false;if(!ac)return audio();const o=src,k=cur,a=ac;let p=0;if(o){const [,l0,l1]=TUNES[k];p=o.off+Math.max(a.currentTime-t0a,0);if(p>=l1)p=l0+(p-l1)%(l1-l0);try{o.n.stop()}catch{}}src=null;a.close().catch(()=>{});try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch{}mkAc();if(o)play(o.d,k,p);audio()};
-const audio=async()=>{clearTimeout(again);if(!ac)mkAc();if(ac.state!=='running')ac.resume().catch(()=>{});if(busyA||cur===song)return;busyA=true;const k=song;let ok=false;try{const b=await bgm(k);bytes=null;const d=await ac.decodeAudioData(b);if(k===song)play(d,k,TUNES[k][src?1:3]);ok=true;tries=0}catch(e){console.warn('音',e.message)}finally{busyA=false}
+const audio=async()=>{clearTimeout(again);if(!ac)mkAc();if(ac.state!=='running')ac.resume().catch(()=>{});if(busyA||cur===song)return;busyA=true;const k=song;let ok=false;try{const b=await bgm(k);bytes=null;const d=await ac.decodeAudioData(b);if(k===song)play(d,k,TUNES[k][src?4:3]);ok=true;tries=0}catch(e){console.warn('音',e.message)}finally{busyA=false}
  if(ok){if(cur!==song)audio()}else{if(tries===2)say('曲を読み込めない。電波のいい所で、画面を触ってみて',5);if(tries<6)again=setTimeout(()=>{if(cur!==song&&mode!=='title'&&!document.hidden)audio()},1500*2**tries++)}};
 const songPress=()=>{for(const o of $('song').children)o.setAttribute('aria-pressed',o.dataset.b===song)};
 const sndPress=()=>{for(const o of $('snd').children)o.setAttribute('aria-pressed',o.dataset.a===snd)};
