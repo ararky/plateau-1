@@ -1,4 +1,4 @@
-// カモメの絵（main.js と同じもの。自分で飛べるページで使う）
+// ぶらりん鳥の絵（main.js と同じもの。自分で飛べるページで使う）
 export const rnd=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)-.5};
 // 手描きっぽい線：点列を少し揺らして結ぶ
 export const wob=(c,P,close,sd,am)=>{const Q=P.map((p,i)=>[p[0]+rnd(i,sd)*am,p[1]+rnd(i+50,sd)*am]);c.beginPath();const n=Q.length;if(close){const m=(i,j)=>[(Q[i][0]+Q[j][0])/2,(Q[i][1]+Q[j][1])/2];let s=m(n-1,0);c.moveTo(...s);for(let i=0;i<n;i++){const e=m(i,(i+1)%n);c.quadraticCurveTo(Q[i][0],Q[i][1],e[0],e[1])}c.closePath()}else{c.moveTo(...Q[0]);for(let i=1;i<n-1;i++){const e=[(Q[i][0]+Q[i+1][0])/2,(Q[i][1]+Q[i+1][1])/2];c.quadraticCurveTo(...Q[i],...e)}c.lineTo(...Q[n-1])}};

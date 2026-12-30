@@ -241,7 +241,7 @@ window.overlay=(c,cam,W,H,o)=>{const t=o.t,T=o.r,k=H/1080;if(t==null)return;BR=P
   c.translate(X+pw/2,Y+ph/2);c.rotate((rnd(n.length,3)*.05)+Math.sin(T*1.3+n.length)*.012);c.scale(pop*(1+.02*beat0),pop*(1+.02*beat0));const A=pw/2,b=ph/2;
   wob(c,[[-A,-b],[-A,-b],[-A*.4,-b-2*k],[A*.4,-b+2*k],[A,-b],[A,-b],[A+2*k,0],[A,b],[A,b],[A*.3,b+2*k],[-A*.4,b-1*k],[-A,b],[-A,b],[-A-2*k,0]],true,sd,3.4*k);c.save();c.translate(8*k,8*k);c.fillStyle=PC.b;c.fill();c.restore();c.fillStyle=BR;c.fill();
   c.textBaseline='middle';c.fillStyle=PC.paper;c.font=`${fs}px Zen`;c.fillText(n,-A+22*k,2*k);if(s){c.font=`${f2}px Zen`;c.fillStyle=PC.hi;c.fillText(s,-A+22*k+w1+13*k,5*k)}c.restore()}
- // ユリカモメ
+ // ぶらりん鳥
  const mix=(a,b,u)=>a+(b-a)*u,A=LP['緑一丁目'],Z=LP['清澄庭園'];
  const ro=o.roll||0;const F=[W*.44-ro*W*.55+Math.sin(T*.55)*40*k+ss(18,30,t)*W*.0,H*(.69-.03*(o.dv||0))+Math.sin(T*.9)*24*k];const s0=.98*k,pH=56*s0;
  let x,y,pose='side',sq=1,rot=0,perch=false,fl;const beat=Math.max(0,Math.sin(T*.62+.6))>.25;const cyc=Math.sin(T*8.2);fl=beat?cyc*.75+.15:.30+Math.sin(T*2)*.06;
