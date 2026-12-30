@@ -107,7 +107,7 @@ cd app && npm run fly                        # app/fly.js と app/chunk.js か�
 
 iPhoneのWeb Audioは、そのままだと消音モードで鳴らない。`navigator.audioSession.type` を `playback` にして鳴らす。画面ミラーリングが切れるときは、設定の「テレビ用」で元の鳴らし方に戻せる（消音モードでは鳴らない）。
 
-曲は設定で選べる。どれも自作曲。「いつもの」は `bgm.py`。「夕暮れ」「夜ふけ」は `bgm_piano.py` で作ったピアノ独奏で、音は [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3)（Alexander Holm、[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/deed.ja)）を加工。「ぶらり」（ギターの8ビート）「川風」（ラウンジ）は `bgm_band.py` で、楽器の音は [MuseScore_General](https://musescore.org/en/handbook/3/soundfonts-and-sfz-files)（S. Christian Collins ほか、元は Frank Wen の FluidR3、MITライセンス）。
+曲は設定で選べる。どれも自作曲。「いつもの」は `bgm.py`。「夜ふけ」は `bgm_piano.py` で作ったピアノ独奏で、音は [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3)（Alexander Holm、[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/deed.ja)）を加工。「ぶらり」（ギターの8ビート）「川風」（ラウンジ）「夕暮れ」（電子音の粒とやまびこ）は `bgm_band.py` で、楽器の音は [MuseScore_General](https://musescore.org/en/handbook/3/soundfonts-and-sfz-files)（S. Christian Collins ほか、元は Frank Wen の FluidR3、MITライセンス）。
 
 ## 場所ごとの動画
 
