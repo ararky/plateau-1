@@ -107,7 +107,7 @@ cd app && npm run fly                        # app/fly.js と app/chunk.js か�
 
 iPhoneのWeb Audioは、そのままだと消音モードで鳴らない。`navigator.audioSession.type` を `playback` にして鳴らす。画面ミラーリングが切れるときは、設定の「テレビ用」で元の鳴らし方に戻せる（消音モードでは鳴らない）。
 
-曲は設定で選べる。「いつもの」は `bgm.py`、「川風」「夕暮れ」「夜ふけ」は `bgm_more.py` で合成した自作曲。どれも80BPMで、48秒をくり返す。
+曲は設定で選べる。「いつもの」は `bgm.py`、「ぶらり」（歌）「川風」（アンビエント）「夕暮れ」（ピアノ）「夜ふけ」（ジャズ）は `bgm_more.py` で合成した自作曲。48秒をくり返す。歌声は [HTS Voice "Mei"](https://www.mmdagent.jp/)（MMDAgent Project Team、[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/deed.ja)）を加工したもの。
 
 ## 場所ごとの動画
 

@@ -257,8 +257,8 @@ if(mode==='title'){ix=.04*Math.sin(T*.25);iy=0;bo=false}
 // ---- 音
 // iPhoneのWeb Audioは、そのままだと環境音の扱いで、消音モードで鳴らない。audioSessionをplaybackにすると、動画と同じ扱いになって鳴る
 // ただしplaybackだと画面ミラーリングが切れることがあるので、設定の「テレビ用」(tv)では環境音のままにする
-// 曲: [ファイル, くり返す頭, 終わり, 始める位置]（秒）。どれも80BPM。作り方は bgm.py と bgm_more.py
-const TUNES={a:['bgm.m4a',12,60,0],b:['bgm_kawakaze.m4a',3,51,3],c:['bgm_yugure.m4a',3,51,3],d:['bgm_yofuke.m4a',3,51,3]};let song='a',cur='',tries=0,again=0;try{const v=localStorage.getItem('flysong');if(TUNES[v])song=v}catch{}
+// 曲: [ファイル, くり返す頭, 終わり, 始める位置]（秒）。どれも48秒の輪。作り方は bgm.py と bgm_more.py
+const TUNES={a:['bgm.m4a',12,60,0],b:['bgm_burari.m4a',3,51,3],c:['bgm_ambient.m4a',3,51,3],d:['bgm_piano.m4a',3,51,3],e:['bgm_jazz.m4a',3,51,3]};let song='a',cur='',tries=0,again=0;try{const v=localStorage.getItem('flytune');if(TUNES[v])song=v}catch{}
 let ac,src,gain,t0a=0,busyA=false,bytes=null,snd='1';try{snd=localStorage.getItem('flysnd')??'1'}catch{}if(!navigator.audioSession&&snd==='tv')snd='1';let sound=!!snd;
 const route=()=>{try{if(navigator.audioSession)navigator.audioSession.type=snd==='1'?'playback':'auto'}catch{}};
 const bgm=k=>{if(bytes?.k!==k){const o=bytes={k,p:null};o.p=fetch(TUNES[k][0]).then(r=>{if(!r.ok)throw Error('音 '+r.status);return r.arrayBuffer()}).catch(e=>{if(bytes===o)bytes=null;throw e})}return bytes.p};
@@ -312,7 +312,7 @@ const roost=()=>{const ax=pos.x+Math.sin(yaw)*55,az=pos.z-Math.cos(yaw)*55,ci=Ma
 const land=()=>{if(mode!=='fly')return;if(perch===2){perch=0;pitch=.4;spd=6;pos.y+=4;$('land').lastElementChild.textContent='とまる'}else{perch=perch?0:1;if(perch)ro=roost();$('land').lastElementChild.textContent=perch?'飛び立つ':'とまる'}};
 const optShow=v=>{if(v&&peek){peek=false;dock()}$('opt').hidden=!v;$('set').setAttribute('aria-expanded',v)};$('set').onclick=()=>optShow($('opt').hidden);ov.addEventListener('pointerdown',()=>optShow(false));$('go').onclick=start;$('land').onclick=land;
 document.querySelectorAll('#st button').forEach(b=>b.onclick=()=>setStyle(+b.dataset.s));
-$('snd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const was=snd;snd=b.dataset.a;sound=!!snd;try{localStorage.setItem('flysnd',snd)}catch{}if(ac&&was!==snd){route();ac.suspend().then(()=>ac.resume()).catch(()=>{})}if(snd==='tv')say('画面ミラーリング用。消音モードでは鳴らない',5);if(gain)gain.gain.setTargetAtTime(sound?.8:0,ac.currentTime,.05);if(sound&&mode==='fly')audio();sndPress()};$('song').onclick=e=>{const b=e.target.closest('button');if(!b)return;song=b.dataset.b;tries=0;try{localStorage.setItem('flysong',song)}catch{}songPress();if(!sound)$('snd').firstElementChild.click();else audio()};songPress();$('sndtv').hidden=!navigator.audioSession;sndPress();
+$('snd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const was=snd;snd=b.dataset.a;sound=!!snd;try{localStorage.setItem('flysnd',snd)}catch{}if(ac&&was!==snd){route();ac.suspend().then(()=>ac.resume()).catch(()=>{})}if(snd==='tv')say('画面ミラーリング用。消音モードでは鳴らない',5);if(gain)gain.gain.setTargetAtTime(sound?.8:0,ac.currentTime,.05);if(sound&&mode==='fly')audio();sndPress()};$('song').onclick=e=>{const b=e.target.closest('button');if(!b)return;song=b.dataset.b;tries=0;try{localStorage.setItem('flytune',song)}catch{}songPress();if(!sound)$('snd').firstElementChild.click();else audio()};songPress();$('sndtv').hidden=!navigator.audioSession;sndPress();
 const bb=$('boost');for(const e of['pointerdown'])bb.addEventListener(e,x=>{boost=true;bb.setPointerCapture(x.pointerId)});for(const e of['pointerup','pointercancel','lostpointercapture'])bb.addEventListener(e,()=>boost=false);
 // 看板を押したら、その場所を選ぶ（指で押せるよう、44px四方より小さくしない）
 const tap=(x,y)=>{const q=ov.width/innerWidth;let b=null,bd=1e9;for(const [s,X,Y,w,h] of hits){const dx=Math.abs(x-X/q),dy=Math.abs(y-Y/q);if(dx<Math.max(w/q/2,22)+4&&dy<Math.max(h/q/2,22)&&dx+dy*3<bd){bd=dx+dy*3;b=s}}if(b)select(b)};
