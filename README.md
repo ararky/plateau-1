@@ -107,6 +107,8 @@ cd app && npm run fly                        # app/fly.js と app/chunk.js か�
 
 iPhoneのWeb Audioは、そのままだと消音モードで鳴らない。`navigator.audioSession.type` を `playback` にして鳴らす。画面ミラーリングが切れるときは、設定の「テレビ用」で元の鳴らし方に戻せる（消音モードでは鳴らない）。
 
+曲は設定で選べる。「いつもの」は `bgm.py`、「川風」「夕暮れ」「夜ふけ」は `bgm_more.py` で合成した自作曲。どれも80BPMで、48秒をくり返す。
+
 ## 場所ごとの動画
 
 `docs/tv` の動画は `film.js` で書き出し、`bgm.wav` をつけたもの。動画のページなら、iPhoneのAirPlayのアイコンでテレビに出せる。

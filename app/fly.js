@@ -257,11 +257,15 @@ if(mode==='title'){ix=.04*Math.sin(T*.25);iy=0;bo=false}
 // ---- 音
 // iPhoneのWeb Audioは、そのままだと環境音の扱いで、消音モードで鳴らない。audioSessionをplaybackにすると、動画と同じ扱いになって鳴る
 // ただしplaybackだと画面ミラーリングが切れることがあるので、設定の「テレビ用」(tv)では環境音のままにする
-let ac,src,gain,t0a=0,abuf,busyA=false,bytes=null,snd='1';try{snd=localStorage.getItem('flysnd')??'1'}catch{}if(!navigator.audioSession&&snd==='tv')snd='1';let sound=!!snd;
+// 曲: [ファイル, くり返す頭, 終わり, 始める位置]（秒）。どれも80BPM。作り方は bgm.py と bgm_more.py
+const TUNES={a:['bgm.m4a',12,60,0],b:['bgm_kawakaze.m4a',3,51,3],c:['bgm_yugure.m4a',3,51,3],d:['bgm_yofuke.m4a',3,51,3]};let song='a',cur='',tries=0,again=0;try{const v=localStorage.getItem('flysong');if(TUNES[v])song=v}catch{}
+let ac,src,gain,t0a=0,busyA=false,bytes=null,snd='1';try{snd=localStorage.getItem('flysnd')??'1'}catch{}if(!navigator.audioSession&&snd==='tv')snd='1';let sound=!!snd;
 const route=()=>{try{if(navigator.audioSession)navigator.audioSession.type=snd==='1'?'playback':'auto'}catch{}};
-const bgm=()=>bytes??=fetch('bgm.m4a').then(r=>{if(!r.ok)throw Error('音 '+r.status);return r.arrayBuffer()}).catch(e=>{bytes=null;throw e});
-// 途中で失敗したら、次に触ったときにやり直す。落ちたことのある端末では、半分の細かさで持つ
-const audio=async()=>{try{if(!ac){route();const C=window.AudioContext||webkitAudioContext;try{ac=new C(safe>1?{sampleRate:22050}:{})}catch{ac=new C()}gain=ac.createGain();gain.connect(ac.destination);gain.gain.value=sound?.8:0}if(ac.state!=='running')ac.resume().catch(()=>{});if(src||busyA)return;busyA=true;const b=await bgm();bytes=null;abuf=await ac.decodeAudioData(b);const n=ac.createBufferSource();n.buffer=abuf;n.loop=true;n.loopStart=12;n.loopEnd=60;n.connect(gain);t0a=ac.currentTime+.05;n.start(t0a,0);src=n}catch(e){console.warn('音',e.message)}finally{busyA=false}};
+const bgm=k=>{if(bytes?.k!==k){const o=bytes={k,p:null};o.p=fetch(TUNES[k][0]).then(r=>{if(!r.ok)throw Error('音 '+r.status);return r.arrayBuffer()}).catch(e=>{if(bytes===o)bytes=null;throw e})}return bytes.p};
+// 替えるときは、次の曲の用意ができるまで前の曲を流す。読み込めなければ間をあけて自動でやり直し、触ってもやり直す。落ちたことのある端末では、半分の細かさで持つ
+const audio=async()=>{clearTimeout(again);if(!ac){route();const C=window.AudioContext||webkitAudioContext;try{ac=new C(safe>1?{sampleRate:22050}:{})}catch{ac=new C()}gain=ac.createGain();gain.connect(ac.destination);gain.gain.value=sound?.8:0}if(ac.state!=='running')ac.resume().catch(()=>{});if(busyA||cur===song)return;busyA=true;const k=song;let ok=false;try{const b=await bgm(k);bytes=null;const d=await ac.decodeAudioData(b);if(k===song){const [,l0,l1,st]=TUNES[k],n=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+.05;n.buffer=d;n.loop=true;n.loopStart=l0;n.loopEnd=l1;n.connect(g);g.connect(gain);if(src){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.4);const o=src;o.g.gain.setValueAtTime(1,t);o.g.gain.linearRampToValueAtTime(0,t+.5);o.n.stop(t+.6);o.n.onended=()=>{o.n.disconnect();o.g.disconnect()}}t0a=t;n.start(t,src?l0:st);src={n,g};cur=k}ok=true;tries=0}catch(e){console.warn('音',e.message)}finally{busyA=false}
+ if(ok){if(cur!==song)audio()}else{if(tries===2)say('曲を読み込めない。電波のいい所で、画面を触ってみて',5);if(tries<6)again=setTimeout(()=>{if(cur!==song&&mode!=='title'&&!document.hidden)audio()},1500*2**tries++)}};
+const songPress=()=>{for(const o of $('song').children)o.setAttribute('aria-pressed',o.dataset.b===song)};
 const sndPress=()=>{for(const o of $('snd').children)o.setAttribute('aria-pressed',o.dataset.a===snd)};
 const beat=()=>src&&ac.state==='running'?Math.max(ac.currentTime-t0a,0):T;
 
@@ -308,7 +312,7 @@ const roost=()=>{const ax=pos.x+Math.sin(yaw)*55,az=pos.z-Math.cos(yaw)*55,ci=Ma
 const land=()=>{if(mode!=='fly')return;if(perch===2){perch=0;pitch=.4;spd=6;pos.y+=4;$('land').lastElementChild.textContent='とまる'}else{perch=perch?0:1;if(perch)ro=roost();$('land').lastElementChild.textContent=perch?'飛び立つ':'とまる'}};
 const optShow=v=>{if(v&&peek){peek=false;dock()}$('opt').hidden=!v;$('set').setAttribute('aria-expanded',v)};$('set').onclick=()=>optShow($('opt').hidden);ov.addEventListener('pointerdown',()=>optShow(false));$('go').onclick=start;$('land').onclick=land;
 document.querySelectorAll('#st button').forEach(b=>b.onclick=()=>setStyle(+b.dataset.s));
-$('snd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const was=snd;snd=b.dataset.a;sound=!!snd;try{localStorage.setItem('flysnd',snd)}catch{}if(ac&&was!==snd){route();ac.suspend().then(()=>ac.resume()).catch(()=>{})}if(snd==='tv')say('画面ミラーリング用。消音モードでは鳴らない',5);if(gain)gain.gain.setTargetAtTime(sound?.8:0,ac.currentTime,.05);if(sound&&mode==='fly')audio();sndPress()};$('sndtv').hidden=!navigator.audioSession;sndPress();
+$('snd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const was=snd;snd=b.dataset.a;sound=!!snd;try{localStorage.setItem('flysnd',snd)}catch{}if(ac&&was!==snd){route();ac.suspend().then(()=>ac.resume()).catch(()=>{})}if(snd==='tv')say('画面ミラーリング用。消音モードでは鳴らない',5);if(gain)gain.gain.setTargetAtTime(sound?.8:0,ac.currentTime,.05);if(sound&&mode==='fly')audio();sndPress()};$('song').onclick=e=>{const b=e.target.closest('button');if(!b)return;song=b.dataset.b;tries=0;try{localStorage.setItem('flysong',song)}catch{}songPress();if(!sound)$('snd').firstElementChild.click();else audio()};songPress();$('sndtv').hidden=!navigator.audioSession;sndPress();
 const bb=$('boost');for(const e of['pointerdown'])bb.addEventListener(e,x=>{boost=true;bb.setPointerCapture(x.pointerId)});for(const e of['pointerup','pointercancel','lostpointercapture'])bb.addEventListener(e,()=>boost=false);
 // 看板を押したら、その場所を選ぶ（指で押せるよう、44px四方より小さくしない）
 const tap=(x,y)=>{const q=ov.width/innerWidth;let b=null,bd=1e9;for(const [s,X,Y,w,h] of hits){const dx=Math.abs(x-X/q),dy=Math.abs(y-Y/q);if(dx<Math.max(w/q/2,22)+4&&dy<Math.max(h/q/2,22)&&dx+dy*3<bd){bd=dx+dy*3;b=s}}if(b)select(b)};
@@ -319,7 +323,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.target.tagName==='INPU
 addEventListener('keyup',e=>K[e.code]=false);addEventListener('blur',()=>{for(const k in K)K[k]=false;boost=false;stick.on=false;$('stick').classList.remove('on')});
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():mode==='fly'&&ac.resume()});
 // 着信や出力先の切り替えで音が止まったら、次に触ったとき鳴らし直す
-addEventListener('pointerup',()=>{if(sound&&mode==='fly'&&ac&&(ac.state!=='running'||!src))audio()},true);
+addEventListener('pointerup',()=>{if(sound&&mode==='fly'&&ac&&(ac.state!=='running'||cur!==song))audio()},true);
 // 地図
 const mc=$('mc'),m2=mc.getContext('2d');mc.width=PW;mc.height=PH;
 const drawMap=()=>{
@@ -400,7 +404,7 @@ addEventListener('resize',size);size();
 if(back){goto(back.x,back.z,0,back.y,back.h);cruise=back.y}else{goto(START.x,START.z,START.d,START.y,START.h);cruise=START.y}
 if(style===4){try{await usePhoto(true)}catch(e){console.warn(e);style=1}press()}
 {const n0=Math.max(stream(),1);let n;const t0=performance.now();while((n=stream())>0&&performance.now()-t0<30000){$('load').textContent=`街を読み込み中 ${n0-n}／${n0}`;await new Promise(r=>setTimeout(r,100))}}
-$('load').hidden=true;$('go').hidden=false;await Promise.race([placesReady,new Promise(r=>setTimeout(r,4000))]).catch(()=>{});dayShow();bgm().catch(()=>{});
+$('load').hidden=true;$('go').hidden=false;await Promise.race([placesReady,new Promise(r=>setTimeout(r,4000))]).catch(()=>{});dayShow();bgm(song).catch(()=>{});
 // 描画が落ちたら、すぐ読み直すと落ちる回数が重なってSafariがページごと閉じる。少し待ってから一段軽くして続ける
 let gone=false;cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!phone||gone)return;gone=true;mark('描画が止まった');const n=(Date.now()-(+rec('lt')||0)<12e4?+rec('ln')||0:0)+1;rec('lt',Date.now());rec('ln',n);mode='move';$('veil').classList.add('on');
  if(n>3){$('veil').firstElementChild.innerHTML='この端末では続けられなかった<br><a class="b" href="../">動画を見る</a>';rec('on','0');return}
@@ -408,7 +412,7 @@ let gone=false;cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(
 note=()=>`${photo?'元の色':['','刷る','跳ねる','柄'][style]} ${where} 距離${far|0} 画質${qual.toFixed(2)} 街${chunks.size} 壁${tiles.size} ${ema.toFixed(0)}ms`;mark('表題');
 where3=()=>mode==='fly'?{now,t:Date.now(),x:pos.x,z:pos.z,y:Math.max(12,pos.y-Math.max(ground(pos.x,pos.z),0)),h:yaw*180/Math.PI,s:style}:null;
 if(back){if(back.now)setNow(true);start(true);addEventListener('pointerup',()=>audio(),{once:true,capture:true})}
-window.fly={day:()=>day,setNow,paint,sun,wx:o=>{wx=o},tour:()=>tour,over:()=>over,going:()=>going,been,goTo,sel:()=>sel,hits:()=>hits,PL:()=>PL,placesReady,plan,open,tall,cr:()=>cruise,snd:()=>ac?.state+(src?' 再生中':''),tiles,walls,PI:()=>PI,safe,draw,tune,gb,rt,land,U,chunks,print,pal,pos,goto,step,render,setStyle,travel,SP,surf,stream,R,set:(o)=>{if('yaw'in o)yaw=o.yaw;if('T'in o)T=o.T},get:()=>({x:pos.x,z:pos.z,y:pos.y,yaw,pitch,roll,spd,perch,mode,ema,qual,far,ready:ready.length,s:surf(pos.x,pos.z),n:chunks.size,tri:R.info.render.triangles,cy:camP.y,cs:surf(camP.x,camP.z)}),K};
+window.fly={day:()=>day,setNow,paint,sun,wx:o=>{wx=o},tour:()=>tour,over:()=>over,going:()=>going,been,goTo,sel:()=>sel,hits:()=>hits,PL:()=>PL,placesReady,plan,open,tall,cr:()=>cruise,snd:()=>ac?.state+(src?' 再生中':'')+' '+cur+'/'+song,tiles,walls,PI:()=>PI,safe,draw,tune,gb,rt,land,U,chunks,print,pal,pos,goto,step,render,setStyle,travel,SP,surf,stream,R,set:(o)=>{if('yaw'in o)yaw=o.yaw;if('T'in o)T=o.T},get:()=>({x:pos.x,z:pos.z,y:pos.y,yaw,pitch,roll,spd,perch,mode,ema,qual,far,ready:ready.length,s:surf(pos.x,pos.z),n:chunks.size,tri:R.info.render.triangles,cy:camP.y,cs:surf(camP.x,camP.z)}),K};
 // ?rec: 動画に書き出すとき用。時計を使わず1コマずつ進める（film.js）
 if(q.has('rec')){live=true;let n=0;fly.frame=async(dt,x,y,show=true)=>{if(x!==undefined)Object.assign(stick,{on:true,x,y});T+=dt;flap+=dt*(8.2+4*Math.max(pitch,0)*2);step(dt);if(n++%15===0)for(const t0=performance.now();(stream()>0||pb||busy)&&performance.now()-t0<20000;){settle();await new Promise(r=>setTimeout(r,15))}settle();if(show)render()}}
 else requestAnimationFrame(t=>{last=t;tick(t)});
