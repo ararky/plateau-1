@@ -1,4 +1,4 @@
-# 飛ぶページの選べるBGMのうち「ぶらり」「川風」。「いつもの」は bgm.py、「夕暮れ」「夜ふけ」は bgm_more.py
+# 飛ぶページの選べるBGMのうち「ぶらり」「川風」。「いつもの」は bgm.py、「夕暮れ」「夜ふけ」は bgm_piano.py
 # 楽器は MuseScore_General（MITライセンス。元は Frank Wen の FluidR3）。要るもの: apt install fluidsynth musescore-general-soundfont
 # 輪にする: 2周ぶん鳴らして2周目だけを切り出すので、つなぎ目に余韻が残る。ファイルは 3秒の前置き + 1周 + 1秒
 # 使い方: python3 bgm_band.py 出力先 [曲名…]
