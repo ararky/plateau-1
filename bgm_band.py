@@ -57,31 +57,38 @@ def clash(name,seq,pc,M):                        # 1拍以上の音が、和音�
             c=seq[int(bar+b//4)];p=pc[c]
             if d>=1 and m%12 not in p and any((m-q)%12==1 for q in p):print('  確かめる',name,int(bar+b//4),c,b%4,m)
 
-def burari(out):                                 # 80。澄んだ電気ギターの分散和音と、やさしい8ビート
-    s=Song(80,24,5);G={'D':(50,57,62,66,69),'A':(45,52,57,61,64),'A/C#':(49,52,57,61,64),'Bm':(47,54,57,62,66),'G':(43,50,55,59,62),'F#m':(42,49,54,57,61),'Em':(40,47,52,55,62),'Dadd':(50,57,62,64,69)}
-    seq='D A/C# Bm G D F#m G A Bm F#m G A G A F#m Bm Em A D Dadd G A/C# Bm A'.split();assert len(seq)==24
-    s.part('arp',CLEAN).part('ac',STEEL).part('ba',FBASS).part('dr',0,True).part('ld',JAZZ).part('st',STR)
-    M=[(4,[(.5,.5,69),(1,.5,69),(1.5,.5,66),(2,1.5,69),(3.5,.5,71),(4,1,69),(5,1,66),(6,1.6,64),(8.5,.5,67),(9,.5,67),(9.5,.5,66),(10,1.5,67),(11.5,.5,69),(12,1.5,64),(13.5,.5,66),(14,1.8,64)]),
-       (8,[(.5,.5,66),(1,.5,69),(1.5,.5,71),(2,1.5,74),(3.5,.5,73),(4,1,73),(5,1,69),(6,1.8,66),(8.5,.5,71),(9,.5,71),(9.5,.5,69),(10,1,67),(11,1,66),(12,3,64)]),
-       (12,[(0,1.5,71),(1.5,.5,74),(2,1,74),(3,1,71),(4,1.5,73),(5.5,.5,71),(6,1.8,69),(8,1.5,69),(9.5,.5,73),(10,1,73),(11,1,69),(12,1.5,71),(13.5,.5,69),(14,1.8,66),(16,1.5,67),(17.5,.5,71),(18,1,71),(19,1,69),(20,1,69),(21,1,67),(22,1,64),(23,1,66),(24,1.5,66),(25.5,.5,64),(26,3,62)])]
-    clash('ぶらり',seq,{k:{x%12 for x in v} for k,v in G.items()},M)
-    for bar,L in M:mel(s,'ld',bar,L,76)
-    for i,c in enumerate(seq):
+HERE=os.path.dirname(os.path.abspath(__file__))
+def theme():                                     # 「いつもの」（bgm.py）の和音の並びと旋律
+    t=open(os.path.join(HERE,'bgm.py')).read();g={};exec(t[t.index("seq='F F F"):t.index(';assert len(seq)')],g);exec(t[t.index('M=[(2,0'):t.index('# 20-23')],g)
+    return g['seq'],sorted((bar*4+q,d,m) for bar,q,d,m in g['M'])
+SEQ,TH=theme()
+def lead(s,parts,tr,v,leg):
+    for t,d,m in TH:
+        for k,f,o in parts:
+            if f(t/4):s.n(k,t+(.06 if t*2%2 else 0),d*leg,m+tr+o,v+(5 if t%4<1 else 0),.005,3)
+def burari(out):                                 # 80。「いつもの」の旋律を、電気ギターで。分散和音から始まり、かき鳴らしと8ビートが入る
+    s=Song(80,24,5);G=dict(F=(48,55,60,64,67),Dm=(45,52,57,60,64),Gm=(50,57,62,65,69),C=(43,50,55,59,62),Bb=(41,48,53,57,60),Am=(40,47,52,55,59),D7=(45,52,55,61,64),Bbm=(41,48,53,56,60))
+    s.part('arp',CLEAN).part('ac',STEEL).part('ba',FBASS).part('dr',0,True).part('ld',JAZZ).part('l2',CLEAN).part('st',STR)
+    clash('ぶらり',SEQ,{k:{x%12 for x in v} for k,v in G.items()},[(0,[(t,d,m-5) for t,d,m in TH])])
+    lead(s,[('ld',lambda x:1,0),('l2',lambda x:x>=14,0)],-5,80,.97)
+    for i,c in enumerate(SEQ):
         g=G[c];t=i*4
-        for q,k in enumerate((0,2,3,4,3,2,4,3)):s.n('arp',t+q*.5,1.4,g[k],62 if q%4==0 else 52)
-        if i>=4:
-            for b,v in((0,54),(1,44),(1.5,36),(2.5,46),(3,42),(3.5,36)):
-                for j,m in enumerate(g):s.n('ac',t+b+(j if b%1==0 else 4-j)*.018,.45,m,v,.003)
+        for q,k in enumerate((0,2,3,4,3,2,4,3)):s.n('arp',t+q*.5,1.4,g[k],60 if q%4==0 else 48)
+        if i>=2:
             r=g[0] if g[0]<48 else g[0]-12
-            for b,d,m in((0,1.4,r),(1.5,.45,r),(2,1.3,r),(3.5,.45,r+7 if r<43 else r-5)):s.n('ba',t+b,d,m,78)
-            for b in((0,1.5,2) if i%2 else (0,2.5)):s.n('dr',t+b,.2,36,72)
-            for b in(1,3):s.n('dr',t+b,.2,38 if i>=12 else 37,58 if i>=12 else 62)
-            for q in range(8):s.n('dr',t+q/2,.2,42,44 if q%2==0 else 32)
-        if i in(11,19):
-            for b,m in((3,38),(3.5,45)):s.n('dr',t+b,.2,m,56)
-        if i>=12:
-            for m in(g[2],g[3],g[4]):s.n('st',t,3.9,m,50)
-    s.mix('burari',dict(arp=(-25,-.35,1900,120,.22,1),ac=(-28,.45,3600,180,.12,0),ba=(-22,0,1800,None,0,0),dr=(-18,0,5000,None,.10,0),ld=(-22,.12,2300,150,.28,1),st=(-32,.2,2600,200,.4,0)),-19,4500,out)
+            for bb,d,m in((0,1.4,r),(1.5,.45,r),(2,1.3,r),(3.5,.45,r+7 if r<43 else r-5)):s.n('ba',t+bb,d,m,78)
+        if i>=6:
+            for bb,v in((0,54),(1,44),(1.5,36),(2.5,46),(3,42),(3.5,36)):
+                for j,m in enumerate(g):s.n('ac',t+bb+(j if bb%1==0 else 4-j)*.018,.45,m,v,.003)
+            for bb in((0,1.5,2) if i%2 else (0,2.5)):s.n('dr',t+bb,.2,36,72)
+            for bb in(1,3):s.n('dr',t+bb,.2,38 if i>=14 else 37,58)
+            for q in range(8):s.n('dr',t+q/2,.2,42,42 if q%2==0 else 30)
+        if i in(5,13):
+            for bb,m in((3,38),(3.5,45)):s.n('dr',t+bb,.2,m,54)
+        if i>=14:
+            for m in g[2:]:s.n('st',t,3.9,m,50)
+    P=dict(arp=(-27,-.35,1500,120,.22,1),ac=(-30,.45,2800,180,.12,0),ba=(-22,0,1800,None,0,0),dr=(-18,0,5000,None,.10,0),ld=(-19,.08,1700,150,.25,1),l2=(-26,-.1,1500,150,.25,1),st=(-33,.2,2600,200,.4,0))
+    s.mix('burari',P,-19,3000,out)
 def kawakaze(out):                               # 77。空港のラウンジ。長7度の和音、丸いベース、ゆるいブレイク
     s=Song(76.8,24,7);E={'Eb':(51,[58,62,65,67]),'Dm':(50,[57,60,64,65]),'Cm':(48,[58,62,63,67]),'Bb':(46,[57,60,62,65]),'Ab':(44,[55,58,60,63]),'Gm':(43,[58,62,65,69]),'Fm':(41,[55,56,60,63]),'Bs':(46,[56,60,63,65])}
     seq='Eb Dm Cm Bb Eb Dm Cm Bb Eb Dm Cm Bb Ab Gm Fm Bs Ab Gm Fm Bs Eb Dm Cm Bb'.split();s.part('ep',EP).part('ba',SBASS).part('dr',8,True).part('ld',VIB).part('st',STR).part('sy',FLUTE)

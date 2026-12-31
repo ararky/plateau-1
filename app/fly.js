@@ -258,7 +258,7 @@ if(mode==='title'){ix=.04*Math.sin(T*.25);iy=0;bo=false}
 // iPhoneのWeb Audioは、そのままだと環境音の扱いで、消音モードで鳴らない。audioSessionをplaybackにすると、動画と同じ扱いになって鳴る
 // ただしplaybackだと画面ミラーリングが切れることがあるので、設定の「テレビ用」(tv)では環境音のままにする
 // 曲: [ファイル, くり返す頭, 終わり, 最初に始める位置, 曲を替えたとき始める位置]（秒）。作り方は bgm.py、bgm_band.py、bgm_piano.py
-const TUNES={a:['bgm.m4a',12,60,0,12],b:['bgm_burari.m4a?6',3,75,15,15],c:['bgm_kawakaze.m4a?6',3,78,15.5,15.5],d:['bgm_yugure.m4a?7',3,83,3,3],e:['bgm_yofuke.m4a?6',3,88.203175,3,3]};let song='a',cur='',tries=0,again=0;try{const v=localStorage.getItem('flytune');if(TUNES[v])song=v}catch{}
+const TUNES={a:['bgm.m4a',12,60,0,12],b:['bgm_burari.m4a?8',3,75,8.95,8.95],c:['bgm_kawakaze.m4a?6',3,78,15.5,15.5],d:['bgm_yugure.m4a?7',3,83,3,3],e:['bgm_yofuke.m4a?6',3,88.203175,3,3]};let song='a',cur='',tries=0,again=0;try{const v=localStorage.getItem('flytune');if(TUNES[v])song=v}catch{}
 let ac,src,gain,t0a=0,busyA=false,bytes=null,snd='1';try{snd=localStorage.getItem('flysnd')??'1'}catch{}if(!navigator.audioSession&&snd==='tv')snd='1';let sound=!!snd;
 const route=()=>{try{if(navigator.audioSession)navigator.audioSession.type=snd==='1'?'playback':'auto'}catch{}};
 const bgm=k=>{if(bytes?.k!==k){const o=bytes={k,p:null};o.p=fetch(TUNES[k][0]).then(r=>{if(!r.ok)throw Error('音 '+r.status);return r.arrayBuffer()}).catch(e=>{if(bytes===o)bytes=null;throw e})}return bytes.p};
